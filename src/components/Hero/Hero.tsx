@@ -1,7 +1,10 @@
-import { For, onCleanup, onMount, Show, type Component } from "solid-js";
+import { createEffect, For, on, onCleanup, onMount, Show, type Component } from "solid-js";
 import { Cloud } from "~/components/Decor/Cloud";
 import { event } from "~/content";
 import { playIntro } from "~/lib/intro";
+import { keepArced } from "~/lib/arc";
+import { floatDownstream } from "~/lib/drift";
+import { river } from "~/lib/riverState";
 import { gsap } from "~/lib/motion";
 import styles from "./Hero.module.css";
 
@@ -19,11 +22,17 @@ const WORDS = [
   { text: "Hacks", tone: "var(--paper)", perchAt: -1 },
 ];
 
+const LETTERED_WORDS = WORDS.map((word) => ({
+  ...word,
+  letters: [...word.text].map((char, index) => ({ char, perch: index === word.perchAt })),
+}));
+
 const SPARK_TONES = ["var(--yellow)", "#fff", "var(--red)", "var(--cyan)"];
 
 export const Hero: Component = () => {
   let title!: HTMLHeadingElement;
   let sparks!: HTMLDivElement;
+  let drift!: HTMLDivElement;
   const clouds: SVGSVGElement[] = [];
   const details: HTMLElement[] = [];
 
@@ -48,6 +57,10 @@ export const Hero: Component = () => {
   };
 
   onMount(() => {
+    const float = floatDownstream(drift);
+    createEffect(on(river, float.refresh));
+    onCleanup(float.stop);
+    onCleanup(keepArced(title, [...title.querySelectorAll<HTMLElement>("[data-arc]")]));
     const intro = playIntro({
       title,
       letters: [...title.querySelectorAll<HTMLElement>("[data-letter]")],
@@ -78,16 +91,18 @@ export const Hero: Component = () => {
           A Hack Club hackathon
         </p>
         <h1 ref={title} class={styles.title} aria-label={event.name}>
-          <For each={WORDS}>
+          <For each={LETTERED_WORDS}>
             {(word) => (
               <span class={styles.word} style={{ "--tone": word.tone }} aria-hidden="true">
-                <For each={[...word.text]}>
-                  {(letter, index) => (
-                    <span data-letter class={styles.letter} style={{ "--wiggle": index() % 2 ? 3 : -3 }}>
-                      {letter}
-                      <Show when={index() === word.perchAt}>
-                        <span class={styles.perch} data-perch />
-                      </Show>
+                <For each={word.letters}>
+                  {(letter) => (
+                    <span data-arc class={styles.letter}>
+                      <span data-letter class={styles.glyph}>
+                        {letter.char}
+                        <Show when={letter.perch}>
+                          <span class={styles.perch} data-perch />
+                        </Show>
+                      </span>
                     </span>
                   )}
                 </For>
@@ -101,16 +116,18 @@ export const Hero: Component = () => {
         <ul ref={(element) => details.push(element)} class={styles.meta}>
           <li>{event.date}</li>
           <li>{event.city}</li>
-          <li>Free for high schoolers</li>
+          <li>Free for students</li>
         </ul>
       </div>
 
-      <a ref={(element) => details.push(element)} class={styles.cue} href="#schedule">
-        Float down the Charles
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 4v15M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </a>
+      <div ref={drift} class={styles.drift}>
+        <a ref={(element) => details.push(element)} class={styles.cue} href="#schedule">
+          Float down the Charles
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v15M5 13l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+      </div>
 
       <div ref={sparks} class={styles.sparks} aria-hidden="true" />
     </header>

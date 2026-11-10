@@ -13,10 +13,13 @@ type IntroTargets = {
 
 const partedX = (_: number, cloud: Element) => Number((cloud as HTMLElement).dataset.dir ?? 1) * 140;
 
+const BLEED = 12;
+
+const clipTo = (progress: number) => `inset(-60% ${((1 - progress) * (100 + BLEED * 2) - BLEED).toFixed(2)}% -60% -${BLEED}%)`;
+
 const revealTitle = (title: HTMLElement) => {
   const box = title.getBoundingClientRect();
-  const progress = clamp((flight.x - 30 - box.left) / box.width, 0, 1);
-  title.style.clipPath = `inset(-40% calc(${((1 - progress) * 100).toFixed(2)}% - 8%) -40% -8%)`;
+  title.style.clipPath = clipTo(clamp((flight.x - 30 - box.left) / box.width, 0, 1));
 };
 
 const partClouds = (clouds: Element[]) => gsap.set(clouds, { xPercent: partedX });
@@ -35,7 +38,7 @@ export const playIntro = ({ title, letters, clouds, details, onTrail }: IntroTar
   let lastTrail = 0;
 
   Object.assign(flight, { x: -240, y: cruise + height * 0.16, handoff: 0 });
-  title.style.clipPath = "inset(-40% 108% -40% -8%)";
+  title.style.clipPath = clipTo(0);
   gsap.set(details, { autoAlpha: 0, y: 18 });
 
   const trail = () => {

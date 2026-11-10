@@ -1,24 +1,28 @@
 import { createCourse, sampleLine, toPath, type BankSide, type Course, type Waypoint } from "./course";
-import { createRandom, createWave, type Random } from "./random";
-import { clamp, headingOf } from "./math";
+import { createRandom, createWave } from "./random";
+import { clamp } from "./math";
+import { scatter, ZONES, type Anchor, type CampusPlan, type Floater, type Patch, type Prop } from "./scatter";
+import type { Wave } from "./waves";
+import { CAMPUSES, type CampusId } from "./campus";
+import type { Reach } from "./routes";
+import type { Box } from "./space";
 import type { BridgeKind, Side, StopMeta } from "~/content";
+
+export type { Floater, FloaterKind, Patch, Prop, PropKind } from "./scatter";
+export type { Wave } from "./waves";
 
 export type StopLayout = Pick<StopMeta, "id" | "side" | "landmark" | "bridge"> & {
   top: number;
   height: number;
   cardTop: number;
   cardHeight: number;
+  cardLeft: number;
+  cardWidth: number;
 };
 
 export type Bridge = { id: string; kind: BridgeKind; label: string; y: number; x1: number; x2: number; cx: number };
 
 export type Landmark = { y: number; label: string };
-
-export type Tree = { x: number; y: number; scale: number; variant: number };
-
-export type FloaterKind = "ripple" | "duck" | "ducklings" | "shell" | "sail";
-
-export type Floater = { kind: FloaterKind; x: number; y: number; angle: number; scale: number; delay: number };
 
 export type RiverModel = {
   width: number;
@@ -29,10 +33,13 @@ export type RiverModel = {
   banks: string[];
   sketches: string[];
   trails: string[];
+  roads: string[];
   bridges: Bridge[];
   landmarks: Landmark[];
-  trees: Tree[];
+  patches: Patch[];
+  props: Prop[];
   floaters: Floater[];
+  waves: Wave[];
 };
 
 export type RiverInput = {
@@ -44,9 +51,9 @@ export type RiverInput = {
   seed?: number;
 };
 
-export const TREE_VARIANTS = 5;
-
 const SAMPLE_STEP = 8;
+
+const BRIDGE_CLEARANCE = { street: 24, above: 44, below: 64 };
 
 const cardInset = (stop: StopLayout) => Math.min(110, stop.cardHeight * 0.18);
 
@@ -54,6 +61,8 @@ const channelX = (side: Side, width: number, compact: boolean) => {
   if (compact || side === "center") return width * 0.5;
   return side === "left" ? width * 0.7 : width * 0.3;
 };
+
+const openBank = (side: Side): BankSide => (side === "left" ? 1 : -1);
 
 const planWaypoints = ({ width, heroHeight, compact, stops }: RiverInput, baseHalf: number) =>
   stops.reduce<Waypoint[]>(
@@ -98,42 +107,70 @@ const placeBridge = (stop: StopLayout, course: Course, width: number, compact: b
   ];
 };
 
-const scatterTrees = (course: Course, width: number, height: number, random: Random) => {
-  const trees: Tree[] = [];
-  for (let y = 30; y < height; y += random.range(34, 66)) {
-    for (const side of [-1, 1] as const) {
-      if (!random.chance(0.8)) continue;
-      const roll = random.next();
-      const distance = roll < 0.3 ? random.range(10, 20) : roll < 0.85 ? random.range(60, 240) : random.range(240, 640);
-      const x = course.bankAt(y, side) + side * distance;
-      if (x < -30 || x > width + 30) continue;
-      trees.push({ x, y: y + random.range(-14, 14), scale: random.range(0.75, 1.35), variant: random.int(TREE_VARIANTS) });
+const anchorsFor = (stops: StopLayout[], bridges: Bridge[]): Anchor[] =>
+  stops.flatMap((stop): Anchor[] => {
+    const side = openBank(stop.side);
+    const bridge = bridges.find((candidate) => candidate.id === stop.id);
+    if (stop.side === "center") return [{ kind: "lighthouse", y: stop.top + stop.height * 0.35, side: -1 }];
+    if (!bridge) return [];
+    switch (bridge.kind) {
+      case "brick":
+        return [{ kind: "boathouse", y: bridge.y + 190, side }];
+      case "longfellow":
+        return [{ kind: "marina", y: bridge.y + 190, side }];
+      default:
+        return [];
     }
-  }
-  return trees.sort((a, b) => a.y - b.y);
+  });
+
+const CAMPUS_BRIDGES: Record<CampusId, { bridge: BridgeKind; tone: number }> = {
+  harvard: { bridge: "brick", tone: 0 },
+  mit: { bridge: "smoot", tone: 3 },
 };
 
-const scatterFloaters = (course: Course, width: number, height: number, heroHeight: number, random: Random) => {
-  const floaters: Floater[] = [];
-  const place = (kind: FloaterKind, y: number, spread: number, scale = 1, drift = true) => {
-    const x = clamp(course.centerAt(y) + random.range(-spread, spread) * course.halfAt(y), 24, width - 24);
-    const downstream = headingOf(course.slopeAt(y), 1);
-    const angle = drift ? (random.chance(0.5) ? downstream : downstream + 180) : random.range(0, 360);
-    floaters.push({ kind, x, y, angle, scale, delay: random.range(0, 6) });
-  };
-  const every = (from: number, to: number, min: number, max: number, run: (y: number) => void) => {
-    for (let y = from; y < to; y += random.range(min, max)) run(y);
-  };
+const campusPlans = (bridges: Bridge[], compact: boolean): CampusPlan[] =>
+  compact
+    ? []
+    : (Object.keys(CAMPUS_BRIDGES) as CampusId[]).flatMap((id) => {
+        const bridge = bridges.find((candidate) => candidate.kind === CAMPUS_BRIDGES[id].bridge);
+        return bridge ? [{ campus: CAMPUSES[id], y: bridge.y, tone: CAMPUS_BRIDGES[id].tone }] : [];
+      });
 
-  every(60, height - 40, 70, 130, (y) => place("ripple", y, 0.75, random.range(0.8, 1.3), false));
-  every(heroHeight * 0.9, height * 0.8, 480, 760, (y) => place(random.chance(0.5) ? "duck" : "ducklings", y, 0.5));
-  every(heroHeight * 1.1, height * 0.72, 650, 950, (y) => place("shell", y, 0.2));
-  every(height * 0.55, height - 160, 170, 260, (y) => place("sail", y, 0.7, random.range(0.9, 1.2), false));
-  return floaters;
+const REACH_CLEARANCE = { above: BRIDGE_CLEARANCE.above + 70, below: BRIDGE_CLEARANCE.below + 70 };
+
+const SAILING_FROM: BridgeKind = "smoot";
+
+const reachesOf = (bridges: Bridge[], height: number): Reach[] => {
+  const ordered = [...bridges].sort((a, b) => a.y - b.y);
+  const sailingFrom = ordered.findIndex((bridge) => bridge.kind === SAILING_FROM);
+  const edges = [{ y: -Infinity }, ...ordered, { y: Infinity }];
+  return edges.slice(0, -1).map((upper, index) => ({
+    top: Number.isFinite(upper.y) ? upper.y + REACH_CLEARANCE.below : 60,
+    bottom: Number.isFinite(edges[index + 1].y) ? edges[index + 1].y - REACH_CLEARANCE.above : height - 80,
+    fleet: sailingFrom >= 0 && index > sailingFrom ? "sail" : "shell",
+  }));
 };
+
+const blockedAreas = (stops: StopLayout[], bridges: Bridge[], width: number): Box[] => [
+  ...stops.map((stop) => ({
+    left: stop.cardLeft - 8,
+    top: stop.cardTop - 8,
+    right: stop.cardLeft + stop.cardWidth + 8,
+    bottom: stop.cardTop + stop.cardHeight + 8,
+  })),
+  ...bridges.flatMap((bridge) => [
+    { left: -200, top: bridge.y - BRIDGE_CLEARANCE.street, right: width + 200, bottom: bridge.y + BRIDGE_CLEARANCE.street },
+    {
+      left: bridge.x1 - 24,
+      top: bridge.y - BRIDGE_CLEARANCE.above,
+      right: bridge.x2 + 24,
+      bottom: bridge.y + BRIDGE_CLEARANCE.below,
+    },
+  ]),
+];
 
 export const buildRiver = (input: RiverInput): RiverModel => {
-  const { width, height, heroHeight, compact, stops, seed = 7 } = input;
+  const { width, height, compact, stops, seed = 7 } = input;
   const random = createRandom(seed);
   const baseHalf = compact ? width * 0.3 : clamp(width * 0.085, 72, 150);
   const meander = createWave(random, [
@@ -148,9 +185,12 @@ export const buildRiver = (input: RiverInput): RiverModel => {
     ]);
   const edge = (side: BankSide, wobble: (y: number) => number, offset = 0) =>
     sampleLine(-40, height + 40, SAMPLE_STEP, (y) => course.bankAt(y, side) + side * offset + wobble(y));
+  const offsetLine = (offset: number, period: number) =>
+    ([-1, 1] as const).map((side) => toPath(edge(side, createWave(random, [[5, period]]), offset)));
 
   const left = edge(-1, jitter());
   const right = edge(1, jitter());
+  const bridges = stops.flatMap((stop) => placeBridge(stop, course, width, compact));
 
   return {
     width,
@@ -160,13 +200,23 @@ export const buildRiver = (input: RiverInput): RiverModel => {
     water: toPath([...left, ...[...right].reverse()], true),
     banks: [toPath(left), toPath(right)],
     sketches: [toPath(edge(-1, jitter(1.6), -3)), toPath(edge(1, jitter(1.6), -3))],
-    trails: [toPath(edge(-1, createWave(random, [[7, 140]]), 40)), toPath(edge(1, createWave(random, [[7, 160]]), 40))],
-    bridges: stops.flatMap((stop) => placeBridge(stop, course, width, compact)),
+    trails: offsetLine(ZONES.trail, 150),
+    roads: offsetLine(ZONES.road, 220),
+    bridges,
     landmarks: [
       { y: 0, label: "Leaving Cambridge" },
       ...stops.map((stop) => ({ y: stop.bridge ? bridgeY(stop, compact) - 80 : stop.top, label: stop.landmark })),
     ],
-    trees: scatterTrees(course, width, height, random),
-    floaters: scatterFloaters(course, width, height, heroHeight, random),
+    ...scatter({
+      course,
+      width,
+      height,
+      random,
+      blocked: blockedAreas(stops, bridges, width),
+      anchors: anchorsFor(stops, bridges),
+      campuses: campusPlans(bridges, compact),
+      reaches: reachesOf(bridges, height),
+      bridges: bridges.map((bridge) => bridge.y),
+    }),
   };
 };

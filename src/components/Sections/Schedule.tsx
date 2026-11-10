@@ -12,8 +12,8 @@ export const Schedule: Component = () => (
         <ol class={styles.timeline}>
           <For each={day.items}>
             {(item, index) => (
-              <li style={{ "--dot": DOTS[index() % DOTS.length] }}>
-                <time>{item.time}</time>
+              <li classList={{ [styles.untimed]: !item.time }} style={{ "--dot": DOTS[index() % DOTS.length] }}>
+                <Show when={item.time}>{(time) => <time>{time()}</time>}</Show>
                 <div>
                   <strong>{item.title}</strong>
                   <Show when={item.note}>{(note) => <span>{note()}</span>}</Show>

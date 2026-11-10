@@ -37,10 +37,11 @@ export const SmootMeter: Component = () => {
   });
 
   return (
-    <aside class={styles.meter} classList={{ [styles.shown]: shown() }} title={SMOOT_NOTE} aria-hidden="true">
-      <strong>{smoots().toLocaleString()}</strong>
-      <span>smoots downstream</span>
+    <span class={styles.meter} classList={{ [styles.shown]: shown() }} title={SMOOT_NOTE} aria-hidden="true">
+      <span class={styles.count}>
+        <strong>{smoots().toLocaleString()}</strong> smoots
+      </span>
       <span class={styles.place}>{place()}</span>
-    </aside>
+    </span>
   );
 };

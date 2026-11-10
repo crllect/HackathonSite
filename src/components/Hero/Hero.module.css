@@ -19,7 +19,9 @@
   width: var(--cloud-width);
   height: auto;
   max-width: none;
-  filter: drop-shadow(0 8px 0 rgba(43, 39, 69, 0.14));
+  filter: drop-shadow(
+    calc(var(--sun-x) * var(--lift-cloud)) calc(var(--sun-y) * var(--lift-cloud)) 10px color-mix(in srgb, var(--shade) 16%, transparent)
+  );
 }
 
 .content {
@@ -35,19 +37,23 @@
   padding: 6px 16px;
   border: var(--stroke);
   border-radius: 999px;
+  --rest: var(--lift-chip);
   background: var(--yellow);
-  box-shadow: 3px 4px 0 var(--ink);
+  box-shadow: var(--drop);
   font-family: var(--font-hand);
   font-size: 20px;
   rotate: -3deg;
 }
 
 .title {
+  --arc-tilt: 15deg;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   margin: 0;
+  padding-top: var(--arc-rise, 0px);
   font-size: clamp(64px, 13.5vw, 210px);
+  filter: drop-shadow(calc(var(--sun-x) * 0.16em) calc(var(--sun-y) * 0.16em) 0 color-mix(in srgb, var(--shade) 22%, transparent));
   font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 0.92;
@@ -71,8 +77,13 @@
   color: var(--tone);
   -webkit-text-stroke: 0.11em var(--ink);
   paint-order: stroke fill;
-  text-shadow: 0 0.07em 0 var(--ink);
-  rotate: calc(var(--wiggle) * 1deg);
+  translate: 0 var(--arc-y, 0px);
+  rotate: var(--arc-angle, 0deg);
+}
+
+.glyph {
+  position: relative;
+  display: inline-block;
 }
 
 .tagline {
@@ -81,8 +92,9 @@
   padding: 12px 20px;
   border: var(--stroke);
   border-radius: 18px;
+  --rest: var(--lift-control);
   background: var(--paper);
-  box-shadow: var(--shadow);
+  box-shadow: var(--drop);
   font-size: clamp(16px, 1.8vw, 20px);
   font-weight: 700;
   rotate: 1deg;
@@ -117,23 +129,28 @@
   rotate: 2deg;
 }
 
-.cue {
+.drift {
   position: absolute;
   z-index: var(--z-title);
   bottom: 34px;
   left: 50%;
+  translate: -50% 0;
+  will-change: transform;
+}
+
+.cue {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 8px 18px;
   border: var(--stroke);
   border-radius: 999px;
+  --rest: var(--lift-control);
   background: var(--paper);
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: var(--drop);
   font-family: var(--font-hand);
   font-size: 20px;
   text-decoration: none;
-  translate: -50% 0;
 }
 
 .cue svg {
@@ -178,6 +195,10 @@
   .cue {
     font-size: 17px;
     white-space: nowrap;
+  }
+
+  .title {
+    --arc-tilt: 16deg;
   }
 
   .cloud {

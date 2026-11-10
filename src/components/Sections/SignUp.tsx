@@ -1,5 +1,5 @@
 import type { Component } from "solid-js";
-import { event } from "~/content";
+import { event, venue } from "~/content";
 import styles from "./Sections.module.css";
 
 export const SignUp: Component = () => (
@@ -11,7 +11,7 @@ export const SignUp: Component = () => (
       Sign up for {event.name}
     </a>
     <p class={styles.note}>
-      Free · {event.date} · {event.city}
+      Free · {event.date} · {venue.name}, {event.city}
     </p>
   </div>
 );

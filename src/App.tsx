@@ -14,7 +14,6 @@ import { SignUp } from "./components/Sections/SignUp";
 import { FalconPilot } from "./components/Falcon/FalconPilot";
 import { Nav } from "./components/Chrome/Nav";
 import { Footer } from "./components/Chrome/Footer";
-import { SmootMeter } from "./components/Chrome/SmootMeter";
 
 const SECTIONS: Record<StopId, Component> = {
   schedule: Schedule,
@@ -49,7 +48,6 @@ const App: Component = () => {
         <Footer />
       </div>
       <FalconPilot />
-      <SmootMeter />
     </>
   );
 };

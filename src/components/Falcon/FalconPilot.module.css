@@ -16,6 +16,10 @@
   z-index: var(--z-falcon);
 }
 
+.glued {
+  position: absolute;
+}
+
 .shadow {
   z-index: var(--z-falcon-shadow);
   filter: blur(5px);

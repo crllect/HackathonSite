@@ -1,34 +1,38 @@
 import { onCleanup, onMount, type Component } from "solid-js";
 import { Falcon, FalconSilhouette } from "./Falcon";
 import { flight } from "~/lib/intro";
-import { FALCON_ANCHOR, journey, river } from "~/lib/riverState";
+import { FALCON_ANCHOR, journeyOrigin, river } from "~/lib/riverState";
 import { gsap, prefersReducedMotion } from "~/lib/motion";
 import { clamp, damp, headingOf, lerpAngle, mix } from "~/lib/math";
+import { ELEVATION, shadowOffset } from "~/lib/elevation";
 import styles from "./FalconPilot.module.css";
 
-type Target = { x: number; y: number; perched: boolean; axis: number };
+type Spot = { x: number; y: number };
 
-const SHADOW_OFFSET = { x: 38, y: 54 };
+type Target = Spot & { perched: boolean; axis: number };
 
 const PERCH_BAND = { top: 60, bottom: 0.75 };
 
-const findPerch = (perches: HTMLElement[]) =>
-  perches
-    .map((perch) => perch.getBoundingClientRect())
-    .map((box) => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 }))
-    .find(({ y }) => y > PERCH_BAND.top && y < window.innerHeight * PERCH_BAND.bottom);
+const GLUE_DISTANCE = 1.5;
 
-const followTarget = (perches: HTMLElement[]): Target => {
+const measurePerches = (perches: HTMLElement[]): Spot[] =>
+  perches.map((perch) => {
+    const box = perch.getBoundingClientRect();
+    return { x: box.left + box.width / 2 + window.scrollX, y: box.top + box.height / 2 + window.scrollY };
+  });
+
+const followTarget = (perches: Spot[], scrollY: number): Target => {
   const anchorY = window.innerHeight * FALCON_ANCHOR;
-  const perch = findPerch(perches);
+  const perch = perches
+    .map(({ x, y }) => ({ x, y: y - scrollY }))
+    .find(({ y }) => y > PERCH_BAND.top && y < window.innerHeight * PERCH_BAND.bottom);
   if (perch) return { ...perch, perched: true, axis: 0 };
   const model = river();
-  const container = journey();
-  if (!model || !container) return { x: window.innerWidth / 2, y: anchorY, perched: false, axis: 180 };
-  const box = container.getBoundingClientRect();
-  const localY = clamp(anchorY - box.top, 0, model.height);
+  if (!model) return { x: window.innerWidth / 2, y: anchorY, perched: false, axis: 180 };
+  const origin = journeyOrigin();
+  const localY = clamp(anchorY + scrollY - origin.top, 0, model.height);
   return {
-    x: box.left + model.course.centerAt(localY),
+    x: origin.left + model.course.centerAt(localY),
     y: anchorY,
     perched: false,
     axis: headingOf(model.course.slopeAt(localY), 1),
@@ -51,14 +55,30 @@ export const FalconPilot: Component = () => {
 
   onMount(() => {
     const reduce = prefersReducedMotion();
-    const perches = [...document.querySelectorAll<HTMLElement>("[data-perch]")];
+    const perchElements = [...document.querySelectorAll<HTMLElement>("[data-perch]")];
     const wings = [...pilot.querySelectorAll("[data-wing]"), ...shadow.querySelectorAll("[data-wing]")];
     const flap = createFlap(wings);
+    const cast = shadowOffset(ELEVATION.falcon);
     if (reduce) flap.pause(0.1);
 
+    let perches = measurePerches(perchElements);
+    let remeasure = 0;
+    const refresh = () => {
+      if (!remeasure) remeasure = requestAnimationFrame(() => {
+        remeasure = 0;
+        perches = measurePerches(perchElements);
+      });
+    };
+    const observer = new ResizeObserver(refresh);
+    observer.observe(document.body);
+    window.addEventListener("resize", refresh);
+    document.fonts?.ready.then(refresh);
+
     const pose = { x: flight.x, y: flight.y, angle: 90 };
-    const last = { x: pose.x, y: pose.y + window.scrollY };
+    const last = { x: pose.x, y: pose.y + window.scrollY, scroll: window.scrollY };
     let perched = false;
+    let glued = false;
+    let landed = false;
     let speed = 0;
 
     const setPerched = (next: boolean) => {
@@ -72,18 +92,35 @@ export const FalconPilot: Component = () => {
       }
     };
 
+    const setGlued = (next: boolean) => {
+      if (next === glued) return;
+      glued = next;
+      pilot.classList.toggle(styles.glued, glued);
+      shadow.classList.toggle(styles.glued, glued);
+    };
+
     const tick = (time: number, deltaMs: number) => {
       const seconds = Math.min(deltaMs, 64) / 1000 || 1 / 60;
-      const target = followTarget(perches);
+      const scroll = window.scrollY;
+      const scrolled = scroll - last.scroll;
+      last.scroll = scroll;
+
+      if (!landed && flight.handoff >= 1) {
+        landed = true;
+        perches = measurePerches(perchElements);
+      }
+
+      const target = followTarget(perches, scroll);
       const blend = flight.handoff;
+      if (target.perched && blend >= 1) pose.y -= scrolled;
+
       const goalX = mix(flight.x, target.x, blend);
       const goalY = mix(flight.y, target.y, blend);
       const follow = damp(blend < 1 ? 16 : target.perched ? 9 : 6, seconds);
-
       pose.x += (goalX - pose.x) * follow;
       pose.y += (goalY - pose.y) * follow;
 
-      const worldY = pose.y + window.scrollY;
+      const worldY = pose.y + scroll;
       const vx = (pose.x - last.x) / seconds;
       const vy = (worldY - last.y) / seconds;
       last.x = pose.x;
@@ -91,17 +128,19 @@ export const FalconPilot: Component = () => {
       speed = mix(speed, Math.hypot(vx, vy), damp(8, seconds));
 
       setPerched(blend >= 1 && target.perched);
+      setGlued(perched && Math.hypot(goalX - pose.x, goalY - pose.y) < GLUE_DISTANCE);
       const heading = perched ? 0 : speed > 30 ? headingOf(vx, vy) : blend >= 1 ? alongAxis(target.axis, pose.angle) : pose.angle;
       pose.angle = lerpAngle(pose.angle, heading, damp(perched ? 10 : 5, seconds));
 
       if (!reduce && !perched) flap.timeScale(clamp(0.55 + speed / 700, 0.55, 2.4));
 
       const bob = reduce || perched ? 0 : Math.sin(time * 2.4) * 5;
+      const offsetY = glued ? scroll : 0;
       const transform = (dx: number, dy: number, scale: number) =>
-        `translate3d(${(pose.x + dx).toFixed(1)}px, ${(pose.y + dy + bob).toFixed(1)}px, 0) rotate(${pose.angle.toFixed(1)}deg) scale(${scale})`;
+        `translate3d(${(pose.x + dx).toFixed(1)}px, ${(pose.y + offsetY + dy + bob).toFixed(1)}px, 0) rotate(${pose.angle.toFixed(1)}deg) scale(${scale})`;
 
       pilot.style.transform = transform(0, 0, perched ? 0.82 : 1);
-      shadow.style.transform = transform(perched ? 6 : SHADOW_OFFSET.x, perched ? 10 : SHADOW_OFFSET.y - bob, perched ? 0.78 : 0.92);
+      shadow.style.transform = transform(perched ? 6 : cast.x, perched ? 10 : cast.y - bob, perched ? 0.78 : 0.92);
     };
 
     gsap.ticker.add(tick);
@@ -113,6 +152,9 @@ export const FalconPilot: Component = () => {
     onCleanup(() => {
       gsap.ticker.remove(tick);
       flap.kill();
+      observer.disconnect();
+      window.removeEventListener("resize", refresh);
+      cancelAnimationFrame(remeasure);
     });
   });
 

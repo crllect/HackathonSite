@@ -22,6 +22,65 @@
   max-width: none;
 }
 
+.lifted {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  overflow: visible;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.waves {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+  overflow: visible;
+  will-change: transform;
+  animation: swell calc(5.5s + var(--layer) * 1.3s) ease-in-out calc(var(--layer) * -1.7s) infinite alternate;
+}
+
+@keyframes swell {
+  from {
+    transform: translate(-2.5px, -1.5px);
+  }
+  to {
+    transform: translate(2.5px, 1.5px);
+  }
+}
+
+.shadows {
+  opacity: 0.2;
+}
+
+.shade * {
+  fill: var(--shade);
+  stroke: var(--shade);
+  opacity: 1;
+}
+
+.shade [fill="none"] {
+  fill: none;
+}
+
+.shade [data-unlit] {
+  display: none;
+}
+
+.tag {
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-family: var(--font-hand);
+  font-size: 16px;
+}
+
 .land {
   fill: var(--land);
 }
@@ -35,6 +94,59 @@
 .withPhoto .water {
   opacity: 0.32;
   mix-blend-mode: multiply;
+}
+
+.patch {
+  opacity: 0.6;
+}
+
+.sidewalk,
+.roadEdge,
+.road,
+.roadLine {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sidewalk {
+  stroke: #efe5cc;
+  stroke-width: 38;
+}
+
+.roadEdge {
+  stroke: var(--ink);
+  stroke-width: 29;
+}
+
+.road {
+  stroke: #8f8ba6;
+  stroke-width: 25;
+}
+
+.roadLine {
+  stroke: #fff6d8;
+  stroke-width: 2;
+  stroke-dasharray: 14 12;
+}
+
+.sidewalkFill {
+  fill: #efe5cc;
+}
+
+.roadEdgeFill {
+  fill: var(--ink);
+}
+
+.roadFill {
+  fill: #8f8ba6;
+}
+
+.shallow {
+  fill: none;
+  stroke: #c4f0ff;
+  stroke-width: 36;
+  opacity: 0.55;
 }
 
 .trail {
@@ -79,10 +191,16 @@
   font-size: 16px;
 }
 
+.beam {
+  animation: sweep 7s linear infinite;
+}
+
+.glow {
+  animation: glow 1.6s ease-in-out infinite alternate;
+}
+
 .paddle,
-.glide,
 .sway,
-.shimmer,
 .oar,
 .drive,
 .train {
@@ -95,20 +213,12 @@
   animation: paddle 3.4s ease-in-out infinite;
 }
 
-.glide {
-  animation: glide 11s ease-in-out infinite;
-}
-
 .oar {
   animation: row 1.3s ease-in-out infinite;
 }
 
 .sway {
   animation: sway 5s ease-in-out infinite;
-}
-
-.shimmer {
-  animation: shimmer 4s ease-in-out infinite;
 }
 
 .drive {
@@ -119,23 +229,28 @@
   animation: drive 9s ease-in-out infinite alternate;
 }
 
-@keyframes paddle {
-  0%,
-  100% {
-    transform: translateY(-3px) rotate(-4deg);
-  }
-  50% {
-    transform: translateY(3px) rotate(4deg);
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@keyframes glide {
+@keyframes glow {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes paddle {
   0%,
   100% {
-    transform: translateY(-34px);
+    transform: rotate(-5deg);
   }
   50% {
-    transform: translateY(34px);
+    transform: rotate(5deg);
   }
 }
 
@@ -152,22 +267,10 @@
 @keyframes sway {
   0%,
   100% {
-    transform: rotate(-8deg) translateY(-4px);
+    transform: rotate(-3deg);
   }
   50% {
-    transform: rotate(8deg) translateY(4px);
-  }
-}
-
-@keyframes shimmer {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: translateX(-4px);
-  }
-  50% {
-    opacity: 1;
-    transform: translateX(4px);
+    transform: rotate(3deg);
   }
 }
 

@@ -22,7 +22,8 @@ export const Footer: Component = () => (
         </li>
       </ul>
       <p class={styles.small}>
-        © {new Date().getFullYear()} {event.name}. Hack Club is a 501(c)(3) nonprofit.
+        © {new Date().getFullYear()} {event.name}. Hack Club is a 501(c)(3) nonprofit. Campus maps ©{" "}
+        <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.
       </p>
     </div>
   </footer>

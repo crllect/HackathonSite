@@ -40,6 +40,10 @@
   align-items: baseline;
 }
 
+.timeline li.untimed {
+  grid-template-columns: 1fr;
+}
+
 .timeline li::before {
   position: absolute;
   top: 6px;
@@ -106,13 +110,6 @@
   font-size: 26px;
 }
 
-.address {
-  display: grid;
-  font-size: 18px;
-  font-style: normal;
-  font-weight: 700;
-}
-
 .note {
   margin: 0 0 6px;
   color: var(--ink-soft);
@@ -129,36 +126,59 @@
 
 .faq {
   display: grid;
+  align-content: start;
   gap: 12px;
 }
 
 .question {
   border: var(--stroke);
   border-radius: 16px;
+  --rest: var(--lift-chip);
   background: #fff;
-  box-shadow: 0 4px 0 var(--ink);
-  transition: transform 140ms ease;
+  box-shadow: var(--drop);
+  transform: var(--press);
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .question:hover {
-  transform: translateY(-2px);
+  --sink: 2px;
 }
 
-.question summary {
+.ask {
   display: flex;
+  width: 100%;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 14px 18px;
+  border: 0;
+  background: none;
+  color: inherit;
   font-family: var(--font-display);
   font-size: 19px;
   font-weight: 600;
-  list-style: none;
+  text-align: left;
   cursor: pointer;
 }
 
-.question summary::-webkit-details-marker {
-  display: none;
+.answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms ease;
+}
+
+.answerBody {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.open .answer {
+  grid-template-rows: 1fr;
+}
+
+.measuring .answer {
+  grid-template-rows: 0fr;
+  transition: none;
 }
 
 .toggle {
@@ -189,11 +209,11 @@
   rotate: 90deg;
 }
 
-.question[open] .toggle {
+.open .toggle {
   rotate: 45deg;
 }
 
-.question p {
+.answer p {
   margin: 0;
   padding: 0 18px 16px;
   color: var(--ink-soft);
@@ -215,13 +235,14 @@
   place-items: center;
   border-radius: 18px;
   text-decoration: none;
-  transition: transform 140ms ease, rotate 140ms ease;
+  transition: transform 140ms ease, box-shadow 140ms ease;
 }
 
 .sponsor {
+  --rest: var(--lift-chip);
   border: var(--stroke);
   background: #fff;
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: var(--drop);
 }
 
 .sponsor img {
@@ -236,10 +257,19 @@
   font-size: 20px;
 }
 
+.sponsor,
+.openSlot {
+  transform: var(--press);
+}
+
 .sponsor:hover,
 .openSlot:hover {
-  transform: translateY(-3px);
-  rotate: -1.5deg;
+  --sink: 2px;
+}
+
+.sponsor:active,
+.openSlot:active {
+  --sink: calc(var(--rest, 6px) - 2px);
 }
 
 .signup {

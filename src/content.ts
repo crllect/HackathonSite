@@ -14,7 +14,7 @@ export type StopMeta = {
   accent: string;
 };
 
-export type ScheduleItem = { time: string; title: string; note?: string };
+export type ScheduleItem = { time?: string; title: string; note?: string };
 
 export type ScheduleDay = { label: string; items: ScheduleItem[] };
 
@@ -24,21 +24,20 @@ export type Sponsor = { name: string; url: string; logo: string };
 
 export const event = {
   name: "RindgeHacks",
-  tagline: "A day of building weird, wonderful things with other high schoolers, right by the Charles.",
-  date: "Date TBA",
+  tagline: "A day of building weird, wonderful things with other students, hosted at CRLS.",
+  date: "Date: N/A",
   city: "Cambridge, MA",
-  signupUrl: "#signup",
-  contactEmail: "hello@example.com",
+  signupUrl: "#",
+  contactEmail: "27lglorioso@cpsd.us",
   riverLengthSmoots: 3500,
 };
 
 export const riverPhoto: string | undefined = undefined;
 
 export const venue = {
-  name: "Cambridge Rindge and Latin School",
-  address: ["459 Broadway", "Cambridge, MA 02138"],
-  transit: "About a 10 minute walk from Harvard Square on the Red Line.",
-  mapUrl: "https://www.openstreetmap.org/search?query=459%20Broadway%2C%20Cambridge%2C%20MA",
+  name: "CRLS",
+  directions: "Directions and entrance info coming soon.",
+  mapUrl: "https://www.openstreetmap.org/search?query=Cambridge%20Rindge%20and%20Latin%20School",
 };
 
 export const stops: StopMeta[] = [
@@ -51,17 +50,17 @@ export const stops: StopMeta[] = [
 
 export const schedule: ScheduleDay[] = [
   {
-    label: "Saturday",
+    label: "Date and times: N/A",
     items: [
-      { time: "8:30 AM", title: "Doors open", note: "Check in, grab breakfast and a name tag" },
-      { time: "9:30 AM", title: "Opening ceremony" },
-      { time: "10:00 AM", title: "Hacking starts", note: "Find a team or fly solo" },
-      { time: "11:00 AM", title: "Beginner workshop", note: "Never coded? Start here" },
-      { time: "12:30 PM", title: "Lunch" },
-      { time: "3:00 PM", title: "Snacks + mini events" },
-      { time: "6:00 PM", title: "Dinner" },
-      { time: "7:30 PM", title: "Demos", note: "Show off what you made" },
-      { time: "8:30 PM", title: "Awards + closing" },
+      { title: "Doors open", note: "Check in, grab breakfast and a name tag" },
+      { title: "Opening ceremony" },
+      { title: "Hacking starts", note: "Find a team or fly solo" },
+      { title: "Beginner workshop", note: "Never coded? Start here" },
+      { title: "Lunch" },
+      { title: "Snacks + mini events" },
+      { title: "Dinner" },
+      { title: "Demos", note: "Show off what you made" },
+      { title: "Awards + closing" },
     ],
   },
 ];
@@ -69,11 +68,11 @@ export const schedule: ScheduleDay[] = [
 export const faqs: FaqItem[] = [
   {
     question: "Who can come?",
-    answer: "Any high schooler, 18 or under. You don't have to go to Rindge: come from anywhere.",
+    answer: "Any middle or high schooler, up to age 19. You don't have to go to CRLS: come from anywhere.",
   },
   {
     question: "How much does it cost?",
-    answer: "Nothing. Food, swag, and a full day of hacking are free, thanks to our sponsors and Hack Club.",
+    answer: "Nothing. Food, swag, and a full day of hacking are free.",
   },
   {
     question: "I've never coded before. Can I still come?",
@@ -85,7 +84,7 @@ export const faqs: FaqItem[] = [
   },
   {
     question: "What can I make?",
-    answer: "Anything you want: games, apps, websites, hardware, art, music. Work alone or in a team of up to four.",
+    answer: "Anything you want: games, apps, websites, hardware, art, music. Work alone or in a small team. Around four people is a good size; please don't form a team of ten.",
   },
   {
     question: "My parents have questions.",
@@ -104,11 +103,9 @@ export const faqs: FaqItem[] = [
   },
 ];
 
-export const sponsors: Sponsor[] = [
-  { name: "Hack Club", url: "https://hackclub.com/", logo: "https://assets.hackclub.com/icon-rounded.svg" },
-];
+export const sponsors: Sponsor[] = [];
 
-export const openSponsorSlots = 3;
+export const openSponsorSlots = 4;
 
 export const footerLinks = [
   { label: "Hack Club", href: "https://hackclub.com/" },

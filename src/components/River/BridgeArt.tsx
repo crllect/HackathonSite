@@ -21,7 +21,7 @@ const stepsAlong = (span: number, gap: number, inset = 12) =>
 const Plaque: Component<{ label: string; x: number; y: number }> = (props) => {
   const width = () => props.label.length * 7.8 + 28;
   return (
-    <g transform={`translate(${props.x.toFixed(1)} ${props.y.toFixed(1)}) rotate(-1.5)`}>
+    <g transform={`translate(${props.x.toFixed(1)} ${props.y.toFixed(1)}) rotate(-1.5)`} data-unlit>
       <path d={`M${-width() / 2 + 12} -18v6M${width() / 2 - 12} -18v6`} stroke="var(--ink)" stroke-width="2" />
       <rect x={-width() / 2} y="-13" width={width()} height="26" rx="8" fill="var(--paper)" {...INK} />
       <text class={styles.plaque} text-anchor="middle" dominant-baseline="central">
@@ -135,7 +135,6 @@ export const BridgeArt: Component<{ bridge: Bridge }> = (props) => {
 
   return (
     <g transform={`translate(${props.bridge.x1.toFixed(1)} ${top().toFixed(1)})`}>
-      <rect x="10" y={look().height - 2} width={Math.max(0, span() - 20)} height="13" rx="6" fill="#13304f" opacity="0.22" />
       <Show when={props.bridge.kind === "brick"}>
         <For each={[0.25, 0.5, 0.75]}>
           {(fraction) => (

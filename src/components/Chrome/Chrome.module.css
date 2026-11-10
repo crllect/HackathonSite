@@ -28,8 +28,9 @@
   padding: 6px 6px 6px 10px;
   border: var(--stroke);
   border-radius: 999px;
+  --rest: var(--lift-control);
   background: var(--paper);
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: var(--drop);
 }
 
 .navLink {
@@ -47,45 +48,40 @@
 }
 
 .meter {
-  position: fixed;
-  z-index: var(--z-ui);
-  top: 16px;
-  left: 18px;
   display: grid;
-  grid-template-columns: auto auto;
-  column-gap: 8px;
-  align-items: baseline;
-  padding: 8px 16px 10px;
-  border: var(--stroke);
-  border-radius: 18px;
-  background: var(--paper);
-  box-shadow: 0 4px 0 var(--ink);
+  max-width: 0;
+  overflow: hidden;
   font-family: var(--font-hand);
-  font-size: 17px;
-  line-height: 1.2;
+  line-height: 1.05;
+  white-space: nowrap;
   opacity: 0;
-  rotate: -1deg;
-  translate: 0 -12px;
-  transition: opacity 250ms ease, translate 250ms ease;
-  pointer-events: none;
+  transition: max-width 300ms ease, opacity 300ms ease, padding 300ms ease;
 }
 
 .shown {
+  max-width: 260px;
+  padding: 0 12px 0 6px;
+  border-right: 2px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+  margin-right: 4px;
   opacity: 1;
-  translate: 0 0;
-  pointer-events: auto;
 }
 
-.meter strong {
+.count {
+  font-size: 16px;
+}
+
+.count strong {
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
 
 .place {
-  grid-column: 1 / -1;
+  overflow: hidden;
+  max-width: 200px;
   color: var(--ink-soft);
-  font-size: 15px;
+  font-size: 13px;
+  text-overflow: ellipsis;
 }
 
 .footer {
@@ -101,8 +97,9 @@
   padding: 30px 32px;
   border: var(--stroke);
   border-radius: var(--radius);
+  --rest: var(--lift-card);
   background: repeating-linear-gradient(90deg, #b9824f 0 58px, #a87244 58px 61px);
-  box-shadow: var(--shadow);
+  box-shadow: var(--drop);
   color: var(--cream);
   text-align: center;
 }
@@ -150,27 +147,17 @@
 }
 
 @media (max-width: 819.98px) {
-  .navLink {
+  .navLink,
+  .meter {
     display: none;
   }
 
   .nav {
-    padding: 5px;
-  }
-
-  .meter {
-    top: auto;
-    bottom: 10px;
-    left: 10px;
-    padding: 4px 12px 5px;
-    font-size: 14px;
-  }
-
-  .meter strong {
-    font-size: 17px;
-  }
-
-  .place {
-    display: none;
+    top: 14px;
+    right: 14px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
 }

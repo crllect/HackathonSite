@@ -14,14 +14,13 @@
 
 .cloud {
   z-index: var(--z-sky);
-  filter: drop-shadow(0 6px 0 rgba(43, 39, 69, 0.12));
 }
 
 .shadow {
   z-index: var(--z-river);
   opacity: 0.16;
   filter: blur(8px);
-  translate: 40px 90px;
+  translate: calc(var(--sun-x) * var(--lift-cloud)) calc(var(--sun-y) * var(--lift-cloud));
 }
 
 @media (max-width: 819.98px) {
