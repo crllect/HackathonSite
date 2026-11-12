@@ -1,6 +1,6 @@
 import { For, type Component } from "solid-js";
 import { event, footerLinks } from "~/content";
-import styles from "./Chrome.module.css";
+import styles from "./Chrome.module.scss";
 
 export const Footer: Component = () => (
   <footer class={styles.footer}>

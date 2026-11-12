@@ -1,6 +1,6 @@
 import { For, Show, type Component } from "solid-js";
 import { schedule } from "~/content";
-import styles from "./Sections.module.css";
+import styles from "./Sections.module.scss";
 
 const DOTS = ["var(--red)", "var(--orange)", "var(--yellow)", "var(--green)", "var(--cyan)", "var(--blue)", "var(--purple)"];
 

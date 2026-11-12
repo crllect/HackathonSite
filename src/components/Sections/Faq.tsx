@@ -1,19 +1,15 @@
 import { createSignal, For, onCleanup, onMount, Show, type Component } from "solid-js";
 import { faqs } from "~/content";
-import styles from "./Sections.module.css";
+import styles from "./Sections.module.scss";
 
-const reserveTallestAnswer = (list: HTMLElement) => {
-  list.style.minHeight = "";
-  list.classList.add(styles.measuring);
-  const collapsed = list.offsetHeight;
+const fitTallestAnswer = (list: HTMLElement) => {
   const tallest = Math.max(0, ...[...list.querySelectorAll<HTMLElement>("[data-answer]")].map((answer) => answer.scrollHeight));
-  list.classList.remove(styles.measuring);
-  list.style.minHeight = `${collapsed + tallest}px`;
+  list.style.setProperty("--answer-room", `${tallest}px`);
 };
 
 export const Faq: Component = () => {
   let list!: HTMLDivElement;
-  const [open, setOpen] = createSignal<number>();
+  const [open, setOpen] = createSignal(0);
 
   onMount(() => {
     let frame = 0;
@@ -22,10 +18,11 @@ export const Faq: Component = () => {
       if (entry.contentRect.width === width) return;
       width = entry.contentRect.width;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => reserveTallestAnswer(list));
+      frame = requestAnimationFrame(() => fitTallestAnswer(list));
     });
     observer.observe(list);
-    document.fonts?.ready.then(() => reserveTallestAnswer(list));
+    fitTallestAnswer(list);
+    document.fonts?.ready.then(() => fitTallestAnswer(list));
     onCleanup(() => {
       observer.disconnect();
       cancelAnimationFrame(frame);
@@ -45,13 +42,13 @@ export const Faq: Component = () => {
                 class={styles.ask}
                 aria-expanded={expanded()}
                 aria-controls={id}
-                onClick={() => setOpen(expanded() ? undefined : index())}
+                onClick={() => setOpen(index())}
               >
                 {item.question}
                 <span class={styles.toggle} aria-hidden="true" />
               </button>
               <div id={id} class={styles.answer} role="region" aria-hidden={!expanded()} inert={!expanded()}>
-                <div class={styles.answerBody} data-answer>
+                <div data-answer>
                   <p>
                     {item.answer}
                     <Show when={item.link}>

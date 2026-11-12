@@ -2,7 +2,7 @@ import { For, Show, type Component } from "solid-js";
 import { ELEVATION } from "~/lib/elevation";
 import type { RiverModel } from "~/lib/river";
 import { Shade, ShadowLayer } from "./Sprites";
-import styles from "./River.module.css";
+import styles from "./River.module.scss";
 
 const CAR_COLORS = ["var(--yellow)", "var(--cyan)", "var(--red)", "var(--purple)", "var(--green)", "#fff"];
 

@@ -9,9 +9,9 @@ import { BridgeArt } from "./BridgeArt";
 import { waterSprites } from "./Floaters";
 import { landSprites } from "./LandProps";
 import { Roads } from "./Roads";
-import { WAVE_LAYERS } from "~/lib/waves";
+import { CURRENT } from "~/lib/waves";
 import { isGrounded, isLifted, LiftedLayer, Shade, ShadowLayer, SpriteGroup, TierShadows, tiersOf } from "./Sprites";
-import styles from "./River.module.css";
+import styles from "./River.module.scss";
 
 const layoutOffset = (element: HTMLElement, container: HTMLElement) => {
   const offset = { top: 0, left: 0 };
@@ -92,27 +92,24 @@ const Ground: Component<{ model: RiverModel; scene: Scene; animate: boolean; ref
   </svg>
 );
 
-const WaveLayers: Component<{ model: RiverModel }> = (props) => (
-  <For each={Array.from({ length: WAVE_LAYERS }, (_, layer) => layer)}>
-    {(layer) => (
-      <svg
-        class={styles.waves}
-        style={{ "--layer": layer }}
-        width={props.model.width}
-        height={props.model.height}
-        viewBox={`0 0 ${props.model.width} ${props.model.height}`}
-      >
-        <For each={props.model.waves.filter((wave) => wave.layer === layer)}>
-          {(wave) => (
-            <use
-              href="#wave"
-              transform={`translate(${wave.x.toFixed(1)} ${wave.y.toFixed(1)}) rotate(${wave.angle.toFixed(1)}) scale(${wave.size.toFixed(2)})`}
-            />
-          )}
-        </For>
-      </svg>
-    )}
-  </For>
+const Waves: Component<{ model: RiverModel }> = (props) => (
+  <svg
+    class={styles.waves}
+    style={{ "--current-seconds": `${CURRENT.seconds}s`, "--current-travel": `${CURRENT.travel}px` }}
+    width={props.model.width}
+    height={props.model.height}
+    viewBox={`0 0 ${props.model.width} ${props.model.height}`}
+  >
+    <For each={props.model.waves}>
+      {(wave) => (
+        <g transform={`translate(${wave.x.toFixed(1)} ${wave.y.toFixed(1)}) rotate(${wave.flow.toFixed(1)})`}>
+          <g class={styles.wave} style={{ "animation-delay": `${wave.delay.toFixed(2)}s` }}>
+            <use href="#wave" transform={`rotate(${wave.tilt.toFixed(1)}) scale(${wave.size.toFixed(2)})`} />
+          </g>
+        </g>
+      )}
+    </For>
+  </svg>
 );
 
 export const River: Component = () => {
@@ -169,7 +166,7 @@ export const River: Component = () => {
           return (
             <>
               <Ground ref={(svg) => (ground = svg)} model={model()} scene={scene()} animate={animate} />
-              <WaveLayers model={model()} />
+              <Waves model={model()} />
               <For each={scene().tiers}>
                 {(tier) => <LiftedLayer tier={tier} width={model().width} height={model().height} clock={clock} />}
               </For>

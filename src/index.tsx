@@ -1,6 +1,6 @@
 import { render } from "solid-js/web";
 import App from "./App";
-import "./styles/global.css";
+import "./styles/global.scss";
 
 const root = document.getElementById("root");
 

@@ -13,8 +13,8 @@ const TUNING = {
 };
 
 const CAMPUSES = [
-  { id: "harvard", name: "Harvard", relation: 2415825, bridge: "Anderson Memorial Bridge" },
-  { id: "mit", name: "MIT", relation: 65066, bridge: "Harvard Bridge" },
+  { id: "harvard", name: "Harvard", relation: 2415825, bridge: "Anderson Memorial Bridge", label: [380, 130] },
+  { id: "mit", name: "MIT", relation: 65066, bridge: "Harvard Bridge", label: [369, 200] },
 ];
 
 const RIVER_BOX = "42.345,-71.145,42.378,-71.06";
@@ -194,7 +194,15 @@ const buildRiver = (data) => {
       Infinity,
     );
 
-  return { along, toBank };
+  const pointAt = (target) => {
+    const s = Math.max(0, Math.min(distances.at(-1), target));
+    const index = Math.max(0, distances.findIndex((distance) => distance >= s) - 1);
+    const span = distances[index + 1] - distances[index] || 1;
+    const t = (s - distances[index]) / span;
+    return [flow[index][0] + (flow[index + 1][0] - flow[index][0]) * t, flow[index][1] + (flow[index + 1][1] - flow[index][1]) * t];
+  };
+
+  return { along, toBank, pointAt, flow };
 };
 
 const bridgeAnchor = (data, name) => {
@@ -205,39 +213,113 @@ const bridgeAnchor = (data, name) => {
 
 const round = (value) => Math.round(value * 10) / 10;
 
+const FRAME_SPAN_METERS = 150;
+
+const frameAt = (river, anchor) => {
+  const { s, at } = river.along(anchor);
+  const direction = sub(river.pointAt(s + FRAME_SPAN_METERS), river.pointAt(s - FRAME_SPAN_METERS));
+  const unit = [direction[0] / length(direction), direction[1] / length(direction)];
+  return { origin: at, unit, left: leftOf(unit) };
+};
+
+const straightener = (river, frame) => {
+  const local = river.flow.map((point) => {
+    const offset = sub(point, frame.origin);
+    return [dot(offset, frame.left), dot(offset, frame.unit)];
+  });
+  const start = local.reduce((best, [x, y], index) => (Math.hypot(x, y) < Math.hypot(...local[best]) ? index : best), 0);
+  const branch = [local[start]];
+  for (let index = start + 1; index < local.length && local[index][1] > branch.at(-1)[1]; index += 1) branch.push(local[index]);
+  for (let index = start - 1; index >= 0 && local[index][1] < branch[0][1]; index -= 1) branch.unshift(local[index]);
+  return (y) => {
+    if (y <= branch[0][1]) return branch[0][0];
+    if (y >= branch.at(-1)[1]) return branch.at(-1)[0];
+    const index = branch.findIndex(([, by]) => by >= y);
+    const [[x0, y0], [x1, y1]] = [branch[index - 1], branch[index]];
+    return x0 + ((x1 - x0) * (y - y0)) / (y1 - y0 || 1);
+  };
+};
+
+const TOUCHING_METERS = 2.5;
+
+const boundsOf = (ring) => {
+  const xs = ring.map(([x]) => x);
+  const ys = ring.map(([, y]) => y);
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+};
+
+const touching = (a, b) => {
+  const [boxA, boxB] = [boundsOf(a), boundsOf(b)];
+  if (
+    boxA.left > boxB.right + TOUCHING_METERS ||
+    boxB.left > boxA.right + TOUCHING_METERS ||
+    boxA.top > boxB.bottom + TOUCHING_METERS ||
+    boxB.top > boxA.bottom + TOUCHING_METERS
+  ) {
+    return false;
+  }
+  const near = (ring, other) =>
+    ring.some((point) => other.some((start, index) => closestOnSegment(point, start, other[(index + 1) % other.length]).distance <= TOUCHING_METERS));
+  return near(a, b) || near(b, a);
+};
+
+const complexesOf = (rings) => {
+  const parent = rings.map((_, index) => index);
+  const root = (index) => (parent[index] === index ? index : (parent[index] = root(parent[index])));
+  rings.forEach((a, i) => {
+    for (let j = i + 1; j < rings.length; j += 1) if (touching(a, rings[j])) parent[root(j)] = root(i);
+  });
+  return rings.map((_, index) => root(index));
+};
+
 const layoutCampus = (campus, data, river, anchor) => {
-  const origin = river.along(anchor).s;
-  return data.elements
+  const frame = frameAt(river, anchor);
+  const centerX = straightener(river, frame);
+  const toFrame = (point) => {
+    const offset = sub(point, frame.origin);
+    return [dot(offset, frame.left), dot(offset, frame.unit)];
+  };
+  const buildings = data.elements
     .filter((element) => element.tags?.building && element.tags.building !== "no")
     .flatMap((element) =>
       outerRings(element).map((ring) => ({ ring: simplifyRing(ring, TUNING.simplifyMeters), element })),
     )
     .filter(({ ring }) => ring.length >= 3 && areaOf(ring) >= TUNING.minAreaSquareMeters)
     .flatMap(({ ring, element }) => {
-      const tags = element.tags;
       const centroid = centroidOf(ring);
       const spot = river.along(centroid);
-      const left = leftOf(spot.unit);
-      const side = dot(sub(centroid, spot.at), left) >= 0 ? 1 : -1;
-      const local = ring.map((point) => {
-        const offset = sub(point, centroid);
-        return [dot(offset, spot.unit), dot(offset, left)];
-      });
-      const innerLateral = side > 0 ? Math.min(...local.map(([, lateral]) => lateral)) : Math.max(...local.map(([, lateral]) => lateral));
-      const innermost = local.find(([, lateral]) => lateral === innerLateral);
-      const bank = river.toBank([0, 1].map((axis) => centroid[axis] + innermost[0] * spot.unit[axis] + innermost[1] * left[axis]));
-      if (bank > TUNING.maxBankDistanceMeters) return [];
+      const side = dot(sub(centroid, spot.at), leftOf(spot.unit)) >= 0 ? 1 : -1;
+      if (river.toBank(centroid) > TUNING.maxBankDistanceMeters) return [];
+      return [{ element, side, framed: ring.map(toFrame) }];
+    });
+
+  const complexes = complexesOf(buildings.map(({ framed }) => framed));
+  const slide = new Map();
+  complexes.forEach((complex, index) => {
+    const entry = slide.get(complex) ?? { total: 0, count: 0 };
+    buildings[index].framed.forEach(([, y]) => {
+      entry.total += y;
+      entry.count += 1;
+    });
+    slide.set(complex, entry);
+  });
+
+  return buildings
+    .flatMap(({ element, side, framed }, index) => {
+      const { total, count } = slide.get(complexes[index]);
+      const shift = centerX(total / count);
+      const placed = framed.map(([x, y]) => [x - shift, y]);
+      const [lateral, along] = centroidOf(placed);
+      if (Math.sign(lateral) !== side) return [];
+      const tags = element.tags;
       return [
         {
-          s: spot.s - origin,
+          s: along,
           levels: round(levelsOf(tags)),
           dome: tags["roof:shape"] === "dome",
           osm: `${element.type}/${element.id}`,
           label: tags.name ?? tags["addr:housename"] ?? "",
-          ring: local.map(([alongRiver, lateral]) => [
-            round(side * (TUNING.riverGapMeters / 2 + bank) + lateral - innerLateral),
-            round(spot.s - origin + alongRiver),
-          ]),
+          ring: placed.map(([x, y]) => [round(x), round(y)]),
         },
       ];
     })
@@ -246,7 +328,15 @@ const layoutCampus = (campus, data, river, anchor) => {
 
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-const svgOf = (campus, buildings) => {
+const placedLabel = async (file, fallback) => {
+  const svg = await readFile(file, "utf8").catch(() => "");
+  const tag = svg.match(/<text\b[^>]*\bid="label"[^>]*>/)?.[0] ?? "";
+  const read = (name) => Number(tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]);
+  const [x, y] = [read("x"), read("y")];
+  return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : fallback;
+};
+
+const svgOf = (campus, buildings, label) => {
   const points = buildings.flatMap((building) => building.ring);
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
@@ -267,12 +357,15 @@ const svgOf = (campus, buildings) => {
     return `    <path ${attributes.join(" ")} />`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(" ")}" data-campus="${campus.id}" data-name="${campus.name}" data-river-gap="${TUNING.riverGapMeters}">
-  <title>${campus.name} campus, straightened along the Charles (meters). Map data © OpenStreetMap contributors, ODbL.</title>
+  <title>${campus.name} campus in meters, turned so the Charles at ${escape(campus.bridge)} flows down the page, with each building complex slid sideways to straighten the river's bends. Map data © OpenStreetMap contributors, ODbL.</title>
   <g id="guides" fill="none" stroke="#5fb4e6" stroke-width="2">
     <rect x="${-half}" y="${box[1]}" width="${TUNING.riverGapMeters}" height="${box[3]}" fill="#bfe6f7" stroke="none" />
     <path d="M${-half} ${box[1]}V${box[1] + box[3]}M${half} ${box[1]}V${box[1] + box[3]}" />
     <path d="M${-half - 20} 0H${half + 20}" stroke="#2b2745" stroke-width="6" />
     <text x="${half + 30}" y="8" font-size="28" fill="#2b2745" stroke="none">${escape(campus.bridge)}</text>
+  </g>
+  <g id="labels" font-size="26" fill="#d92f4b" font-weight="700" text-anchor="middle" dominant-baseline="central">
+    <text id="label" x="${label[0]}" y="${label[1]}">${escape(campus.name)}</text>
   </g>
   <g id="buildings" fill="#efe3c6" stroke="#2b2745" stroke-width="1.5" stroke-linejoin="round">
 ${paths.join("\n")}
@@ -289,7 +382,8 @@ const main = async () => {
     const data = await cached(campus.id, refresh);
     const buildings = layoutCampus(campus, data, river, bridgeAnchor(riverData, campus.bridge));
     const file = resolve(HERE, `${campus.id}.svg`);
-    await writeFile(file, svgOf(campus, buildings));
+    const label = await placedLabel(file, campus.label);
+    await writeFile(file, svgOf(campus, buildings, label));
     console.log(`${campus.name}: ${buildings.length} buildings -> ${file}`);
   }
 };

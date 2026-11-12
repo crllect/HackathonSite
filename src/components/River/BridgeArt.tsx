@@ -2,7 +2,7 @@ import { For, Show, type Component } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import type { BridgeKind } from "~/content";
 import type { Bridge } from "~/lib/river";
-import styles from "./River.module.css";
+import styles from "./River.module.scss";
 
 type Look = { height: number; deck: string; rail: string };
 

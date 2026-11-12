@@ -24,6 +24,7 @@ export type Prop = {
   scale: number;
   shape?: Point[];
   levels?: number;
+  depth?: number;
   dome?: boolean;
   label?: string;
 };
@@ -201,9 +202,9 @@ export const scatter = ({ course, width, height, random, blocked, anchors, campu
   };
 
   const sailRoutes = (reach: Reach) => {
-    const loop = racetrack(course, reach.top, reach.bottom);
-    if (!loop) return;
     const fleet = FLEETS[reach.fleet];
+    const loop = racetrack(course, reach.top, reach.bottom, fleet.corridor);
+    if (!loop) return;
     loop.forEach((point, index) => {
       if (index % 2 === 0) water.occupy(boxAround(point[0], point[1], fleet.corridor));
     });

@@ -1,6 +1,6 @@
 import { For, onCleanup, onMount, type Component, type JSX, type ParentComponent } from "solid-js";
 import { liftLayer, shadowOffset } from "~/lib/elevation";
-import styles from "./River.module.css";
+import styles from "./River.module.scss";
 
 export type Sprite = {
   x: number;

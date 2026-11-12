@@ -5,7 +5,7 @@ import { FALCON_ANCHOR, journeyOrigin, river } from "~/lib/riverState";
 import { gsap, prefersReducedMotion } from "~/lib/motion";
 import { clamp, damp, headingOf, lerpAngle, mix } from "~/lib/math";
 import { ELEVATION, shadowOffset } from "~/lib/elevation";
-import styles from "./FalconPilot.module.css";
+import styles from "./FalconPilot.module.scss";
 
 type Spot = { x: number; y: number };
 

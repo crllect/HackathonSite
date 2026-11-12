@@ -1,4 +1,4 @@
-import { virtualModule } from "./virtual";
+import { virtualModule } from "./virtual.ts";
 
 const FIELD = {
   seed: 11,

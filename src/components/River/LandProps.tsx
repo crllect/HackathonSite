@@ -108,7 +108,7 @@ const Dome = (props: { radius: number }) => (
 const CampusBuilding: Art = (props) => {
   const shape = () => props.item.shape ?? [];
   const tone = () => CAMPUS_TONES[props.item.variant % CAMPUS_TONES.length];
-  const depth = () => wallDepth(props.item.levels ?? 3);
+  const depth = () => props.item.depth ?? wallDepth(props.item.levels ?? 3);
   const walls = () => wallsOf(shape(), depth());
   const spot = () => roofSpot(shape());
   return (

@@ -1,0 +1,122 @@
+$torn: 0 0, 100% 0, 97% 14%, 100% 28%, 96.5% 42%, 100% 57%, 97% 71%, 100% 86%, 98% 100%, 0 100%, 2.5% 86%, 0 71%, 3% 57%, 0 42%, 3.5% 28%, 0 14%;
+
+.stop {
+  position: relative;
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  padding: 22vh 5vw;
+
+  &[data-side="left"] {
+    --tilt: -0.8deg;
+    justify-content: flex-start;
+  }
+
+  &[data-side="right"] {
+    --tilt: 0.8deg;
+    justify-content: flex-end;
+  }
+
+  &[data-side="center"] {
+    justify-content: center;
+    padding-bottom: 18vh;
+  }
+
+  @include compact {
+    min-height: auto;
+    padding: 170px 16px 12vh;
+  }
+}
+
+.card {
+  @include lifted(var(--lift-card));
+  position: relative;
+  z-index: var(--z-cards);
+  width: min(560px, 44vw);
+  padding: 34px 34px 32px;
+  border: var(--stroke);
+  border-radius: var(--radius);
+  background: var(--paper);
+  rotate: var(--tilt, 0deg);
+
+  &::before {
+    @include sun-shadow(2px, 25%);
+    position: absolute;
+    z-index: 1;
+    top: -19px;
+    left: 50%;
+    width: 124px;
+    height: 36px;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0.05) 100%),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.06) 0 2px, transparent 2px 10px),
+      color-mix(in srgb, var(--accent) 42%, #fff8e1);
+    clip-path: polygon($torn);
+    content: "";
+    opacity: 0.86;
+    transform: translateX(-50%) rotate(-3deg) scaleX(var(--tape, 1));
+    transform-origin: 0 50%;
+  }
+
+  .stop[data-side="center"] & {
+    width: min(640px, 100%);
+    text-align: center;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  @include compact {
+    width: 100%;
+    padding: 28px 22px 24px;
+  }
+}
+
+.kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-family: var(--font-hand);
+  font-size: 19px;
+
+  .stop[data-side="center"] & {
+    justify-content: center;
+  }
+}
+
+.stopNumber {
+  padding: 1px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.heading {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 22px;
+  font-size: clamp(36px, 4.2vw, 54px);
+  font-weight: 700;
+}
+
+.scribble {
+  position: absolute;
+  bottom: -12px;
+  left: -2%;
+  width: 104%;
+  height: 18px;
+  overflow: visible;
+
+  path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+  }
+}

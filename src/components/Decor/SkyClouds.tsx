@@ -1,7 +1,7 @@
 import { For, onCleanup, onMount, type Component } from "solid-js";
 import { Cloud, CloudShadow } from "./Cloud";
 import { gsap, prefersReducedMotion } from "~/lib/motion";
-import styles from "./SkyClouds.module.css";
+import styles from "./SkyClouds.module.scss";
 
 const SKY = [
   { top: 14, left: -6, width: 280, lift: 0.5 },

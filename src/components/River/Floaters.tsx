@@ -1,10 +1,15 @@
 import { For, type Component } from "solid-js";
 import { ELEVATION } from "~/lib/elevation";
 import type { Floater, FloaterKind } from "~/lib/river";
+import type { Route } from "~/lib/routes";
+import { trimFor, trimTrack } from "~/lib/sailing";
+import { prefersReducedMotion } from "~/lib/motion";
 import { labelPart, type Part, type Sprite } from "./Sprites";
-import styles from "./River.module.css";
+import styles from "./River.module.scss";
 
 type Art = Component<{ item: Floater }>;
+
+const animated = () => !prefersReducedMotion();
 
 const INK = { stroke: "var(--ink)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" } as const;
 
@@ -68,12 +73,44 @@ const Shell: Component = () => (
   </g>
 );
 
-const Sail: Component = () => (
+const MAST: readonly [number, number] = [0, -9];
+
+const Canvas = () => (
+  <>
+    <path d="M0 0Q-13 13 0 27Z" fill="var(--paper)" {...INK} />
+    <path d="M-4 7Q-8 13-4 19" fill="none" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M0 0V27" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" />
+  </>
+);
+
+const TrimmedSail = (props: { route?: Route; heading: number }) => {
+  const route = props.route;
+  if (!route) {
+    const trim = trimFor(props.heading);
+    return (
+      <g transform={`rotate(${trim.boom.toFixed(1)}) scale(${trim.fullness.toFixed(2)} 1)`}>
+        <Canvas />
+      </g>
+    );
+  }
+  const track = trimTrack(route.headings);
+  const timing = { dur: `${route.seconds.toFixed(2)}s`, begin: `-${route.offset.toFixed(2)}s`, repeatCount: "indefinite", keyTimes: track.keyTimes } as const;
+  return (
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values={track.boom} {...timing} />
+      <animateTransform attributeName="transform" type="scale" values={track.fullness} additive="sum" {...timing} />
+      <Canvas />
+    </g>
+  );
+};
+
+const Sail: Art = (props) => (
   <g class={styles.sway}>
     <path d="M0-20C9-10 9 12 0 20C-9 12-9-10 0-20Z" fill="var(--paper)" {...INK} />
-    <path d="M0-14L16 10L0 10Z" fill="var(--paper)" {...INK} />
-    <path d="M0-14L-1 10" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" />
-    <path d="M3-6L11 6" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" />
+    <g transform={`translate(${MAST[0]} ${MAST[1]})`}>
+      <TrimmedSail route={animated() ? props.item.route : undefined} heading={props.item.angle} />
+    </g>
+    <circle cx={MAST[0]} cy={MAST[1]} r="2.4" fill="var(--ink)" />
   </g>
 );
 

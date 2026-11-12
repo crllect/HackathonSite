@@ -3,13 +3,15 @@ import { createRandom } from "./random";
 import type { Box } from "./space";
 import { swellAt } from "./waterField";
 
-export type Wave = { x: number; y: number; size: number; angle: number; layer: number };
+export type Wave = { x: number; y: number; size: number; flow: number; tilt: number; delay: number };
 
-export const WAVE_LAYERS = 3;
+export const CURRENT = { seconds: 4.8, travel: 30, variety: 0.35 };
 
 const GRID = { x: 74, y: 50, jitter: 0.32, halfWidth: 13, margin: 10, bridge: 76 };
 
 const FLOW_FOLLOW = 0.5;
+
+const degrees = (radians: number) => (radians * 180) / Math.PI;
 
 type WaveInput = { course: Course; width: number; height: number; bridges: number[]; avoid: (box: Box) => boolean; seed: number };
 
@@ -24,12 +26,17 @@ export const scatterWaves = ({ course, width, height, bridges, avoid, seed }: Wa
       const py = y + random.range(-1, 1) * GRID.y * GRID.jitter;
       const swell = swellAt(px, py);
       const reach = GRID.halfWidth * swell.size + GRID.margin;
-      if (px - reach < course.bankAt(py, -1) || px + reach > course.bankAt(py, 1)) continue;
-      if (px - reach < 0 || px + reach > width) continue;
-      if (bridges.some((bridge) => Math.abs(bridge - py) < GRID.bridge)) continue;
-      if (avoid({ left: px - reach, right: px + reach, top: py - reach / 2, bottom: py + reach / 2 })) continue;
-      const flow = ((-Math.atan(course.slopeAt(py)) * 180) / Math.PI) * FLOW_FOLLOW;
-      waves.push({ x: px, y: py, size: swell.size, angle: flow + swell.angle, layer: Math.floor(swell.phase * WAVE_LAYERS) % WAVE_LAYERS });
+      const slope = course.slopeAt(py);
+      const drift = CURRENT.travel / 2 / Math.hypot(1, slope);
+      const ends = [-1, 1].map((sign) => [px + sign * drift * slope, py + sign * drift] as const);
+      if (ends.some(([ex, ey]) => ex - reach < course.bankAt(ey, -1) || ex + reach > course.bankAt(ey, 1))) continue;
+      if (ends.some(([ex]) => ex - reach < 0 || ex + reach > width)) continue;
+      if (bridges.some((bridge) => Math.abs(bridge - py) < GRID.bridge + CURRENT.travel / 2)) continue;
+      if (avoid({ left: px - reach, right: px + reach, top: py - reach / 2 - drift, bottom: py + reach / 2 + drift })) continue;
+      const flow = degrees(-Math.atan(slope));
+      const speed = CURRENT.travel / CURRENT.seconds;
+      const cycle = (py / speed + swell.phase * CURRENT.seconds * CURRENT.variety) % CURRENT.seconds;
+      waves.push({ x: px, y: py, size: swell.size, flow, tilt: swell.angle - flow * (1 - FLOW_FOLLOW), delay: -cycle });
     }
   }
   return waves;

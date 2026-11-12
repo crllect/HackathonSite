@@ -1,7 +1,7 @@
 import { For, type Component } from "solid-js";
 import { event, stops } from "~/content";
 import { SmootMeter } from "./SmootMeter";
-import styles from "./Chrome.module.css";
+import styles from "./Chrome.module.scss";
 
 export const Nav: Component = () => (
   <>

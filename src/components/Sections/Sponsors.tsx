@@ -1,6 +1,6 @@
 import { For, type Component } from "solid-js";
 import { event, openSponsorSlots, sponsors } from "~/content";
-import styles from "./Sections.module.css";
+import styles from "./Sections.module.scss";
 
 const sponsorMail = `mailto:${event.contactEmail}?subject=${encodeURIComponent(`Sponsoring ${event.name}`)}`;
 

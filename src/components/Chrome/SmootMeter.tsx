@@ -1,7 +1,7 @@
 import { createEffect, createSignal, onCleanup, onMount, type Component } from "solid-js";
 import { event } from "~/content";
 import { anchorInJourney, river } from "~/lib/riverState";
-import styles from "./Chrome.module.css";
+import styles from "./Chrome.module.scss";
 
 const SMOOT_NOTE = "1 smoot = 1.70 m, the height of Oliver Smoot, who MIT students used to measure the Harvard Bridge in 1958";
 

@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
 import { venue } from "~/content";
-import styles from "./Sections.module.css";
+import styles from "./Sections.module.scss";
 
 const MiniMap: Component = () => (
   <svg class={styles.map} viewBox="0 0 320 170" role="img" aria-label="Hand-drawn map showing CRLS on Broadway, near Harvard Square">

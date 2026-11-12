@@ -1,6 +1,6 @@
 import type { Component } from "solid-js";
 import { event, venue } from "~/content";
-import styles from "./Sections.module.css";
+import styles from "./Sections.module.scss";
 
 export const SignUp: Component = () => (
   <div class={styles.signup}>

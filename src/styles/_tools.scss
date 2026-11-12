@@ -1,0 +1,79 @@
+@use "sass:list";
+
+$compact: 819.98px;
+
+$press-time: 140ms ease;
+
+@mixin compact {
+  @media (max-width: $compact) {
+    @content;
+  }
+}
+
+@mixin cover {
+  position: absolute;
+  inset: 0;
+}
+
+@mixin pill {
+  border: var(--stroke);
+  border-radius: 999px;
+}
+
+@mixin lifted($rest: var(--lift-chip)) {
+  --rest: #{$rest};
+  box-shadow: var(--drop);
+}
+
+@mixin pressable($travel: 2px, $also...) {
+  transform: var(--press);
+  transition: list.join((transform $press-time, box-shadow $press-time), $also, comma);
+
+  &:hover {
+    --sink: #{$travel};
+  }
+
+  &:active {
+    --sink: calc(var(--rest) - #{$travel});
+  }
+}
+
+@mixin sun-shadow($length, $alpha, $blur: 0px) {
+  filter: drop-shadow(
+    calc(var(--sun-x) * #{$length}) calc(var(--sun-y) * #{$length}) $blur color-mix(in srgb, var(--shade) $alpha, transparent)
+  );
+}
+
+@mixin page-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+}
+
+@mixin rocking($name, $angle) {
+  @keyframes #{$name} {
+    0%,
+    100% {
+      transform: rotate(-$angle);
+    }
+
+    50% {
+      transform: rotate($angle);
+    }
+  }
+}
+
+@mixin bobbing($name, $from, $to) {
+  @keyframes #{$name} {
+    0%,
+    100% {
+      transform: $from;
+    }
+
+    50% {
+      transform: $to;
+    }
+  }
+}

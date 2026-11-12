@@ -2,7 +2,7 @@ import { clamp } from "./math";
 import { prefersReducedMotion } from "./motion";
 import { journeyOrigin, river } from "./riverState";
 
-const CURRENT = 1.32;
+const CURRENT = 1.65;
 
 const SWAY = { degrees: 4, wavelength: 70 };
 
@@ -28,15 +28,16 @@ export const floatDownstream = (element: HTMLElement) => {
     frame = 0;
     const model = river();
     if (!model) return;
-    const travel = window.scrollY * CURRENT;
+    const leaveAt = Math.max(0, (window.innerHeight + home.height - (home.y + journeyOrigin().top)) / (CURRENT - 1));
+    const gone = window.scrollY >= leaveAt;
+    const travel = Math.min(window.scrollY, leaveAt) * CURRENT;
     const start = clamp(home.y, 0, model.height);
     const y = clamp(home.y + travel, 0, model.height);
     const angle = (at: number) => (-Math.atan(model.course.slopeAt(at)) * 180) / Math.PI;
     const dx = model.course.centerAt(y) - model.course.centerAt(start);
     const tilt = clamp(angle(y) - angle(start), -MAX_TILT, MAX_TILT) + Math.sin(travel / SWAY.wavelength) * SWAY.degrees;
-    const onScreen = home.y + travel - (window.scrollY - journeyOrigin().top) < window.innerHeight + home.height;
     element.style.transform = `translate3d(${dx.toFixed(1)}px, ${travel.toFixed(1)}px, 0) rotate(${tilt.toFixed(2)}deg)`;
-    element.style.visibility = onScreen ? "" : "hidden";
+    element.style.visibility = gone ? "hidden" : "";
   };
 
   const schedule = () => {

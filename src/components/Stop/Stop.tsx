@@ -1,6 +1,6 @@
 import type { Component, JSX } from "solid-js";
 import type { StopMeta } from "~/content";
-import styles from "./Stop.module.css";
+import styles from "./Stop.module.scss";
 
 type StopProps = { stop: StopMeta; index: number; children: JSX.Element };
 

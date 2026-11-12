@@ -6,7 +6,7 @@ import { keepArced } from "~/lib/arc";
 import { floatDownstream } from "~/lib/drift";
 import { river } from "~/lib/riverState";
 import { gsap } from "~/lib/motion";
-import styles from "./Hero.module.css";
+import styles from "./Hero.module.scss";
 
 const BANK = [
   { left: 6, top: 30, width: 26, dir: -1 },

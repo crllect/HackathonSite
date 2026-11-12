@@ -1,6 +1,5 @@
 .sky {
-  position: absolute;
-  inset: 0;
+  @include cover;
   pointer-events: none;
 }
 
@@ -10,6 +9,10 @@
   width: var(--cloud-width);
   height: auto;
   max-width: none;
+
+  @include compact {
+    width: calc(var(--cloud-width) * 0.55);
+  }
 }
 
 .cloud {
@@ -21,11 +24,4 @@
   opacity: 0.16;
   filter: blur(8px);
   translate: calc(var(--sun-x) * var(--lift-cloud)) calc(var(--sun-y) * var(--lift-cloud));
-}
-
-@media (max-width: 819.98px) {
-  .cloud,
-  .shadow {
-    width: calc(var(--cloud-width) * 0.55);
-  }
 }
