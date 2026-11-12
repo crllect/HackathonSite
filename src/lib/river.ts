@@ -48,6 +48,7 @@ export type RiverInput = {
   heroHeight: number;
   compact: boolean;
   stops: StopLayout[];
+  clearings: Box[];
   seed?: number;
 };
 
@@ -151,7 +152,8 @@ const reachesOf = (bridges: Bridge[], height: number): Reach[] => {
   }));
 };
 
-const blockedAreas = (stops: StopLayout[], bridges: Bridge[], width: number): Box[] => [
+const blockedAreas = (stops: StopLayout[], bridges: Bridge[], clearings: Box[], width: number): Box[] => [
+  ...clearings,
   ...stops.map((stop) => ({
     left: stop.cardLeft - 8,
     top: stop.cardTop - 8,
@@ -186,7 +188,7 @@ export const buildRiver = (input: RiverInput): RiverModel => {
   const edge = (side: BankSide, wobble: (y: number) => number, offset = 0) =>
     sampleLine(-40, height + 40, SAMPLE_STEP, (y) => course.bankAt(y, side) + side * offset + wobble(y));
   const offsetLine = (offset: number, period: number) =>
-    ([-1, 1] as const).map((side) => toPath(edge(side, createWave(random, [[5, period]]), offset)));
+    ([-1, 1] as const).map((side) => toPath(edge(side, createWave(random, [[ZONES.wobble, period]]), offset)));
 
   const left = edge(-1, jitter());
   const right = edge(1, jitter());
@@ -212,7 +214,7 @@ export const buildRiver = (input: RiverInput): RiverModel => {
       width,
       height,
       random,
-      blocked: blockedAreas(stops, bridges, width),
+      blocked: blockedAreas(stops, bridges, input.clearings, width),
       anchors: anchorsFor(stops, bridges),
       campuses: campusPlans(bridges, compact),
       reaches: reachesOf(bridges, height),

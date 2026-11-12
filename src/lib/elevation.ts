@@ -11,6 +11,7 @@ export const ELEVATION = {
   roof: 12,
   canopy: 15,
   tower: 24,
+  sign: 28,
   falcon: 72,
 } as const;
 

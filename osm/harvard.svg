@@ -6,9 +6,6 @@
     <path d="M-60 0H60" stroke="#2b2745" stroke-width="6" />
     <text x="70" y="8" font-size="28" fill="#2b2745" stroke="none">Anderson Memorial Bridge</text>
   </g>
-  <g id="labels" font-size="26" fill="#d92f4b" font-weight="700" text-anchor="middle" dominant-baseline="central">
-    <text id="label" x="380" y="130">Harvard</text>
-  </g>
   <g id="buildings" fill="#efe3c6" stroke="#2b2745" stroke-width="1.5" stroke-linejoin="round">
     <path d="M1064.2 -980.5L1059.6 -992.1L1068.8 -995.8L1073.5 -984.2Z" data-levels="1" data-osm="way/29684053" />
     <path d="M1120.8 -973.9L1115.6 -967.8L1109.7 -970.1L1118.4 -992.9L1124.7 -990.5L1120.6 -980L1132 -975.5L1130 -970.2Z" data-levels="3" data-osm="way/29683999" />

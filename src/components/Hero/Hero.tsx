@@ -86,7 +86,7 @@ export const Hero: Component = () => {
         </For>
       </div>
 
-      <div class={styles.content}>
+      <div class={styles.content} data-clearing>
         <p ref={(element) => details.push(element)} class={styles.badge}>
           A Hack Club hackathon
         </p>

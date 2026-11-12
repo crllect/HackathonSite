@@ -1,6 +1,7 @@
 import { createMemo, For, onCleanup, onMount, Show, type Component } from "solid-js";
 import { riverPhoto, stops } from "~/content";
 import { buildRiver, type RiverModel, type StopLayout } from "~/lib/river";
+import type { Box } from "~/lib/space";
 import { ELEVATION } from "~/lib/elevation";
 import { measureJourney, river, setJourney, setRiver } from "~/lib/riverState";
 import { isCompact, prefersReducedMotion, ScrollTrigger } from "~/lib/motion";
@@ -46,8 +47,26 @@ const measureStops = (container: HTMLElement): StopLayout[] =>
     ];
   });
 
-const signatureOf = (width: number, height: number, layouts: StopLayout[]) =>
-  [width, height, ...layouts.map((stop) => `${stop.top}:${stop.cardTop}:${stop.cardLeft}:${stop.cardHeight}`)].join("|");
+const CLEARING_MARGIN = 24;
+
+const measureClearings = (container: HTMLElement): Box[] =>
+  [...container.querySelectorAll<HTMLElement>("[data-clearing]")].map((element) => {
+    const { top, left } = layoutOffset(element, container);
+    return {
+      left: left - CLEARING_MARGIN,
+      top: top - CLEARING_MARGIN,
+      right: left + element.offsetWidth + CLEARING_MARGIN,
+      bottom: top + element.offsetHeight + CLEARING_MARGIN,
+    };
+  });
+
+const signatureOf = (width: number, height: number, layouts: StopLayout[], clearings: Box[]) =>
+  [
+    width,
+    height,
+    ...layouts.map((stop) => `${stop.top}:${stop.cardTop}:${stop.cardLeft}:${stop.cardHeight}`),
+    ...clearings.map((box) => `${box.left}:${box.top}:${box.right}:${box.bottom}`),
+  ].join("|");
 
 const PATCH_TONES = ["#bde6a0", "#97d07f", "#cdeeb0"];
 
@@ -128,14 +147,15 @@ export const River: Component = () => {
       frame = 0;
       measureJourney();
       const layouts = measureStops(container);
+      const clearings = measureClearings(container);
       const width = container.clientWidth;
       const height = container.offsetHeight;
-      const next = signatureOf(width, height, layouts);
+      const next = signatureOf(width, height, layouts, clearings);
       if (next === signature) return;
       const heightChanged = height !== river()?.height;
       signature = next;
       const hero = document.getElementById("top");
-      setRiver(buildRiver({ width, height, heroHeight: hero?.offsetHeight ?? window.innerHeight, compact: isCompact(), stops: layouts }));
+      setRiver(buildRiver({ width, height, heroHeight: hero?.offsetHeight ?? window.innerHeight, compact: isCompact(), stops: layouts, clearings }));
       if (heightChanged) ScrollTrigger.refresh();
     };
 

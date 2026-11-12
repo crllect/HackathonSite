@@ -6,9 +6,7 @@ type Point = [x: number, y: number];
 
 type Side = -1 | 1;
 
-type Building = { side: Side; levels: number; dome: boolean; cluster: number; points: number[] };
-
-const TOUCHING_METERS = 2.5;
+type Building = { side: Side; levels: number; dome: boolean; points: number[] };
 
 const PARAMETERS: Record<string, number> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 };
 
@@ -90,72 +88,11 @@ const setbacksOf = (buildings: ReturnType<typeof parseBuildings>, riverGap: numb
   return { [-1]: front(-1), [1]: front(1) };
 };
 
-const parseLabel = (svg: string, setback: Record<Side, number>) => {
-  const tag = svg.match(/<text\b[^>]*\bid="label"[^>]*>/)?.[0];
-  if (!tag) return undefined;
-  const [x, y] = [Number(attribute(tag, "x")), Number(attribute(tag, "y"))];
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
-  const side = sideOf(x);
-  return { x: Math.round(x - side * setback[side]), y: Math.round(y), side };
-};
-
-const bounds = (ring: Point[]) => {
-  const xs = ring.map(([x]) => x);
-  const ys = ring.map(([, y]) => y);
-  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
-};
-
-const contains = (ring: Point[], [x, y]: Point) => {
-  let inside = false;
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index, index += 1) {
-    const [xi, yi] = ring[index];
-    const [xj, yj] = ring[previous];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-};
-
-const gapToEdges = (point: Point, ring: Point[]) =>
-  Math.min(
-    ...ring.map((a, index) => {
-      const b = ring[(index + 1) % ring.length];
-      const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
-      const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
-      return Math.hypot(point[0] - (a[0] + dx * t), point[1] - (a[1] + dy * t));
-    }),
-  );
-
-const touching = (a: Point[], b: Point[]) => {
-  const [boxA, boxB] = [bounds(a), bounds(b)];
-  const apart =
-    boxA.left > boxB.right + TOUCHING_METERS ||
-    boxB.left > boxA.right + TOUCHING_METERS ||
-    boxA.top > boxB.bottom + TOUCHING_METERS ||
-    boxB.top > boxA.bottom + TOUCHING_METERS;
-  if (apart) return false;
-  return (
-    a.some((point) => contains(b, point) || gapToEdges(point, b) <= TOUCHING_METERS) ||
-    b.some((point) => contains(a, point) || gapToEdges(point, a) <= TOUCHING_METERS)
-  );
-};
-
-const clustersOf = (buildings: { ring: Point[]; side: Side }[]) => {
-  const parent = buildings.map((_, index) => index);
-  const root = (index: number): number => (parent[index] === index ? index : (parent[index] = root(parent[index])));
-  buildings.forEach((a, i) =>
-    buildings.slice(i + 1).forEach((b, offset) => {
-      if (a.side === b.side && touching(a.ring, b.ring)) parent[root(i + 1 + offset)] = root(i);
-    }),
-  );
-  return buildings.map((_, index) => root(index));
-};
-
 const campusOf = (file: string) => {
   const svg = readFileSync(file, "utf8");
   const riverGap = Number(attribute(svg, "data-river-gap") ?? 0);
   const parsed = parseBuildings(svg);
   const setback = setbacksOf(parsed, riverGap);
-  const clusters = clustersOf(parsed);
   const reach = (side: Side) => {
     const outer = parsed
       .filter((building) => building.side === side)
@@ -167,12 +104,10 @@ const campusOf = (file: string) => {
     name: attribute(svg, "data-name") ?? "",
     riverGap,
     reach: { [-1]: reach(-1), [1]: reach(1) },
-    label: parseLabel(svg, setback),
-    buildings: parsed.map(({ ring, side, levels, dome }, index): Building => ({
+    buildings: parsed.map(({ ring, side, levels, dome }): Building => ({
       side,
       levels: Math.round(levels),
       dome,
-      cluster: clusters[index],
       points: ring.flatMap(([x, y]) => [Math.round(x - side * setback[side]), Math.round(y)]),
     })),
   };

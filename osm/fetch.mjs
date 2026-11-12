@@ -13,8 +13,8 @@ const TUNING = {
 };
 
 const CAMPUSES = [
-  { id: "harvard", name: "Harvard", relation: 2415825, bridge: "Anderson Memorial Bridge", label: [380, 130] },
-  { id: "mit", name: "MIT", relation: 65066, bridge: "Harvard Bridge", label: [369, 200] },
+  { id: "harvard", name: "Harvard", relation: 2415825, bridge: "Anderson Memorial Bridge" },
+  { id: "mit", name: "MIT", relation: 65066, bridge: "Harvard Bridge" },
 ];
 
 const RIVER_BOX = "42.345,-71.145,42.378,-71.06";
@@ -328,15 +328,7 @@ const layoutCampus = (campus, data, river, anchor) => {
 
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-const placedLabel = async (file, fallback) => {
-  const svg = await readFile(file, "utf8").catch(() => "");
-  const tag = svg.match(/<text\b[^>]*\bid="label"[^>]*>/)?.[0] ?? "";
-  const read = (name) => Number(tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]);
-  const [x, y] = [read("x"), read("y")];
-  return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : fallback;
-};
-
-const svgOf = (campus, buildings, label) => {
+const svgOf = (campus, buildings) => {
   const points = buildings.flatMap((building) => building.ring);
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
@@ -364,9 +356,6 @@ const svgOf = (campus, buildings, label) => {
     <path d="M${-half - 20} 0H${half + 20}" stroke="#2b2745" stroke-width="6" />
     <text x="${half + 30}" y="8" font-size="28" fill="#2b2745" stroke="none">${escape(campus.bridge)}</text>
   </g>
-  <g id="labels" font-size="26" fill="#d92f4b" font-weight="700" text-anchor="middle" dominant-baseline="central">
-    <text id="label" x="${label[0]}" y="${label[1]}">${escape(campus.name)}</text>
-  </g>
   <g id="buildings" fill="#efe3c6" stroke="#2b2745" stroke-width="1.5" stroke-linejoin="round">
 ${paths.join("\n")}
   </g>
@@ -382,8 +371,7 @@ const main = async () => {
     const data = await cached(campus.id, refresh);
     const buildings = layoutCampus(campus, data, river, bridgeAnchor(riverData, campus.bridge));
     const file = resolve(HERE, `${campus.id}.svg`);
-    const label = await placedLabel(file, campus.label);
-    await writeFile(file, svgOf(campus, buildings, label));
+    await writeFile(file, svgOf(campus, buildings));
     console.log(`${campus.name}: ${buildings.length} buildings -> ${file}`);
   }
 };

@@ -1,10 +1,11 @@
 import { For, Show, type Component } from "solid-js";
 import { ELEVATION } from "~/lib/elevation";
 import { roofSpot, roundedOutline, wallsOf } from "~/lib/buildingArt";
-import { wallDepth } from "~/lib/campusLayout";
+import { elevationOfLevels, NAMEPLATE, nameplateWidth, wallDepth } from "~/lib/campusLayout";
+import styles from "./River.module.scss";
 import type { Point } from "~/lib/course";
 import type { Prop, PropKind } from "~/lib/river";
-import { labelPart, spritesOf, Tag, type Part } from "./Sprites";
+import { labelPart, spritesOf, type Part } from "./Sprites";
 
 type Art = Component<{ item: Prop }>;
 
@@ -133,10 +134,18 @@ const CampusBuilding: Art = (props) => {
   );
 };
 
-const elevationOfLevels = (levels: number) =>
-  levels >= 9 ? ELEVATION.tower : levels >= 5 ? ELEVATION.canopy : ELEVATION.roof;
-
-const CampusLabel: Art = (props) => <Tag text={props.item.label ?? ""} />;
+const CampusLabel: Art = (props) => {
+  const text = () => props.item.label ?? "";
+  const w = () => nameplateWidth(text());
+  return (
+    <g data-unlit transform="rotate(-2)">
+      <rect x={-w() / 2} y={-NAMEPLATE.height / 2} width={w()} height={NAMEPLATE.height} rx={NAMEPLATE.radius} fill="var(--paper)" {...INK} stroke-width="1.8" />
+      <text class={styles.nameplate} font-size={`${NAMEPLATE.fontSize}px`} text-anchor="middle" dominant-baseline="central">
+        {text()}
+      </text>
+    </g>
+  );
+};
 
 const Bench: Component = () => (
   <>
@@ -202,7 +211,7 @@ const PARTS: Record<Exclude<PropKind, "building">, Part<Prop>[]> = {
     { elevation: ELEVATION.mast, art: Boathouse },
     labelPart("Boathouse", ELEVATION.mast, 36),
   ],
-  label: [{ elevation: ELEVATION.tower, art: CampusLabel }],
+  label: [{ elevation: ELEVATION.sign, art: CampusLabel }],
 };
 
 const partsOf = (prop: Prop): Part<Prop>[] =>

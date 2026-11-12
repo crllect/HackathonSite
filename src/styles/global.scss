@@ -126,6 +126,10 @@ h3 {
   overflow: clip;
 }
 
+main {
+  padding-top: 26vh;
+}
+
 .skip-link {
   @include pill;
   position: absolute;

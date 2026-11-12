@@ -6,7 +6,9 @@ import { boxAround, createSpace, type Box } from "./space";
 import { ellipseLoop, FLEETS, loopLength, poseAlong, racetrack, routeOf, type Reach, type Route } from "./routes";
 import { scatterWaves, type Wave } from "./waves";
 
-export const ZONES = { trail: 40, road: 98, roadWidth: 26, city: 132 } as const;
+export const ZONES = { trail: 40, road: 98, roadWidth: 26, sidewalk: 38, wobble: 5, city: 132 } as const;
+
+const ROAD_GAP = 4;
 
 export const TREE_VARIANTS = 5;
 
@@ -191,7 +193,7 @@ export const scatter = ({ course, width, height, random, blocked, anchors, campu
   };
 
   const reserved = createSpace(blocked);
-  const roadside = ZONES.road + ZONES.roadWidth / 2 + 6;
+  const roadside = ZONES.road + ZONES.sidewalk / 2 + ZONES.wobble + ROAD_GAP;
 
   const placeCampus = ({ campus, y: origin, tone }: CampusPlan) => {
     const { buildings, label } = layoutCampus({ campus, origin, course, width, height, reserved, land, roadside, setback: ZONES.city });

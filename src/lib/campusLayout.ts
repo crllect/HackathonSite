@@ -1,7 +1,8 @@
 import type { BankSide, Course, Point } from "./course";
 import { CAMPUS_SCALE, type Campus, type CampusBuilding } from "./campus";
 import { clamp } from "./math";
-import { overlaps, type Space } from "./space";
+import { ELEVATION } from "./elevation";
+import type { Box, Space } from "./space";
 
 export type PlacedBuilding = {
   x: number;
@@ -29,15 +30,36 @@ type LayoutInput = {
   setback: number;
 };
 
-const CELL = 5;
+const CELL = 3;
 
-const LABEL = { charWidth: 9.5, padding: 28, height: 26 };
+const GAP_CELLS = 2;
+
+export const NAMEPLATE = { fontSize: 14, charWidth: 7.4, padding: 14, height: 20, radius: 6 };
+
+const DENSITY = { cell: 36, reach: 2, riverPull: 160 };
+
+export const nameplateWidth = (text: string) => text.length * NAMEPLATE.charWidth + NAMEPLATE.padding;
 
 const FIT = { minScale: 0.62, margin: 44 };
 
-const NUDGE = { step: 10, tries: 4, maxPush: 90 };
+const NUDGE = { step: 6, vertical: 42, outward: 18, maxPush: 90 };
+
+const NUDGES = (() => {
+  const offsets: Point[] = [];
+  for (let dy = -NUDGE.vertical; dy <= NUDGE.vertical; dy += NUDGE.step) {
+    for (let dx = 0; dx <= NUDGE.outward; dx += NUDGE.step) offsets.push([dx, dy]);
+  }
+  return offsets.sort((a, b) => Math.abs(a[1]) + a[0] * 1.5 - (Math.abs(b[1]) + b[0] * 1.5));
+})();
 
 const MIN_AREA = 90;
+
+const LEAN_PER_ELEVATION = 0.35;
+
+const SHRINK_STEPS = [1, 0.86, 0.74];
+
+export const elevationOfLevels = (levels: number) =>
+  levels >= 9 ? ELEVATION.tower : levels >= 5 ? ELEVATION.canopy : ELEVATION.roof;
 
 export const wallDepth = (levels: number, scale = CAMPUS_SCALE) =>
   Math.min(11, 3 + levels * 0.9) * clamp(scale / CAMPUS_SCALE, 0.45, 1);
@@ -61,7 +83,7 @@ export const contains = (points: Point[], x: number, y: number) => {
 };
 
 const createFootprints = () => {
-  const taken = new Map<number, number>();
+  const taken = new Set<number>();
   const key = (column: number, row: number) => row * 100000 + column;
 
   const cellsOf = (points: Point[], depth: number) => {
@@ -77,24 +99,20 @@ const createFootprints = () => {
     return cells;
   };
 
-  const touches = (cells: [number, number][], cluster: number) =>
-    cells.some(([column, row]) =>
-      [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
-        const owner = taken.get(key(column + dx, row + dy));
-        return owner !== undefined && owner !== cluster;
-      }),
-    );
-
-  const fits = (points: Point[], depth: number, cluster: number) => {
-    const cells = cellsOf(points, depth);
-    return cells.length > 0 && !touches(cells, cluster);
-  };
+  const touches = (cells: [number, number][]) =>
+    cells.some(([column, row]) => {
+      for (let dx = -GAP_CELLS; dx <= GAP_CELLS; dx += 1) {
+        for (let dy = -GAP_CELLS; dy <= GAP_CELLS; dy += 1) if (taken.has(key(column + dx, row + dy))) return true;
+      }
+      return false;
+    });
 
   return {
-    fits,
-    claim: (points: Point[], depth: number, cluster: number) => {
-      cellsOf(points, depth).forEach(([column, row]) => taken.set(key(column, row), cluster));
+    fits: (points: Point[], depth: number) => {
+      const cells = cellsOf(points, depth);
+      return cells.length > 0 && !touches(cells);
     },
+    claim: (points: Point[], depth: number) => cellsOf(points, depth).forEach(([column, row]) => taken.add(key(column, row))),
   };
 };
 
@@ -108,8 +126,6 @@ const boxOf = (points: Point[], depth = 0) => {
 
 type Candidate = { building: CampusBuilding; world: Point[]; depth: number };
 
-const shifted = (points: Point[], dx: number): Point[] => points.map(([x, y]) => [x + dx, y]);
-
 const mainSide = (campus: Campus): BankSide =>
   campus.buildings.filter((building) => building.side > 0).length >= campus.buildings.length / 2 ? 1 : -1;
 
@@ -120,15 +136,47 @@ const scaleFor = ({ campus, origin, course, width, setback }: Pick<LayoutInput, 
   return clamp(available / Math.max(1, campus.reach[side]), FIT.minScale, CAMPUS_SCALE);
 };
 
-const placeLabel = ({ campus, origin, course, setback, land, scale }: Pick<LayoutInput, "campus" | "origin" | "course" | "setback" | "land"> & { scale: number }) => {
-  const spot = campus.label;
+type LabelInput = Pick<LayoutInput, "campus" | "course" | "width" | "reserved" | "land" | "roadside"> & { buildings: PlacedBuilding[] };
+
+const onLandBeyondRoad = (box: Box, course: Course, roadside: number) =>
+  [box.top, (box.top + box.bottom) / 2, box.bottom].every(
+    (row) => box.left - course.bankAt(row, 1) >= roadside || course.bankAt(row, -1) - box.right >= roadside,
+  );
+
+const densityRanking = (buildings: PlacedBuilding[]) => {
+  const cells = new Map<string, { column: number; row: number; area: number }>();
+  buildings.forEach((building) => {
+    const [column, row] = [Math.floor(building.x / DENSITY.cell), Math.floor(building.y / DENSITY.cell)];
+    const cell = cells.get(`${column}:${row}`) ?? { column, row, area: 0 };
+    cell.area += building.w * building.h;
+    cells.set(`${column}:${row}`, cell);
+  });
+  const around = ({ column, row }: { column: number; row: number }) => {
+    let total = 0;
+    for (let dx = -DENSITY.reach; dx <= DENSITY.reach; dx += 1) {
+      for (let dy = -DENSITY.reach; dy <= DENSITY.reach; dy += 1) total += cells.get(`${column + dx}:${row + dy}`)?.area ?? 0;
+    }
+    return total;
+  };
+  return [...cells.values()]
+    .map((cell) => ({ x: (cell.column + 0.5) * DENSITY.cell, y: (cell.row + 0.5) * DENSITY.cell, score: around(cell) }))
+    .sort((a, b) => b.score - a.score);
+};
+
+const placeLabel = ({ campus, buildings, course, width, reserved, land, roadside }: LabelInput): CampusLabel | undefined => {
+  const w = nameplateWidth(campus.name);
+  const boxAt = (x: number, y: number) => ({ left: x - w / 2, right: x + w / 2, top: y - NAMEPLATE.height / 2, bottom: y + NAMEPLATE.height / 2 });
+  const fits = (box: Box) =>
+    box.left >= FIT.margin && box.right <= width - FIT.margin && reserved.fits(box) && onLandBeyondRoad(box, course, roadside);
+  const side = mainSide(campus);
+  const inland = (x: number, y: number) => Math.max(0, side * (x - course.bankAt(y, side)) - roadside);
+  const spot = densityRanking(buildings.filter((building) => building.side === side))
+    .map((cell) => ({ ...cell, score: cell.score / (1 + inland(cell.x, cell.y) / DENSITY.riverPull) }))
+    .sort((a, b) => b.score - a.score)
+    .find(({ x, y }) => fits(boxAt(x, y)));
   if (!spot) return undefined;
-  const y = origin + spot.y * scale;
-  const x = course.bankAt(y, spot.side) + spot.side * setback + (spot.x - (spot.side * campus.riverGap) / 2) * scale;
-  const w = campus.name.length * LABEL.charWidth + LABEL.padding;
-  const box = { left: x - w / 2, right: x + w / 2, top: y - LABEL.height / 2, bottom: y + LABEL.height / 2 };
-  land.occupy(box);
-  return { label: { x, y, text: campus.name } satisfies CampusLabel, box };
+  land.occupy(boxAt(spot.x, spot.y));
+  return { x: spot.x, y: spot.y, text: campus.name };
 };
 
 const SLIDE = { range: 720, step: 40, stayNearBridge: 0.15 };
@@ -178,7 +226,6 @@ const layoutAt = ({ campus, origin, course, width, height, reserved, land, roads
   const footprints = createFootprints();
   const scale = scaleFor({ campus, origin, course, width, setback });
   const base = (side: BankSide) => course.bankAt(origin, side) + side * setback;
-  const named = placeLabel({ campus, origin, course, setback, land, scale });
 
   const toWorld = (building: CampusBuilding): Candidate => ({
     building,
@@ -189,45 +236,48 @@ const layoutAt = ({ campus, origin, course, width, height, reserved, land, roads
   const usable = ({ world, depth }: Candidate) => {
     const box = boxOf(world, depth);
     const onScreen = box.left >= FIT.margin && box.right <= width - FIT.margin && box.top >= 0 && box.bottom <= height;
-    const clearOfName = !named || !overlaps(box, named.box);
-    return onScreen && clearOfName && areaOf(world) >= MIN_AREA && reserved.fits(box);
+    return onScreen && areaOf(world) >= MIN_AREA && reserved.fits(box);
   };
 
-  const pushNeeded = ({ building, world }: Candidate) =>
-    Math.max(0, ...world.map(([x, y]) => roadside - building.side * (x - course.bankAt(y, building.side))));
-
-  const placeGroup = (group: Candidate[], cluster: number) => {
-    const side = group[0].building.side;
-    const push = Math.max(...group.map(pushNeeded));
-    if (push > NUDGE.maxPush) return false;
-    for (let attempt = 0; attempt <= NUDGE.tries; attempt += 1) {
-      const dx = side * (push + attempt * NUDGE.step);
-      const moved = group.map((candidate) => ({ ...candidate, world: shifted(candidate.world, dx) }));
-      if (!moved.every((candidate) => usable(candidate))) return false;
-      if (!moved.every((candidate) => footprints.fits(candidate.world, candidate.depth, cluster))) continue;
-      moved.forEach((candidate) => footprints.claim(candidate.world, candidate.depth, cluster));
-      placed.push(...moved);
-      return true;
-    }
-    return false;
+  const pushNeeded = ({ building, world, depth }: Candidate) => {
+    const clearance = roadside + elevationOfLevels(building.levels) * LEAN_PER_ELEVATION;
+    const walls = world.map(([x, y]): Point => [x, y + depth]);
+    return Math.max(0, ...[...world, ...walls].map(([x, y]) => clearance - building.side * (x - course.bankAt(y, building.side))));
   };
 
-  const placed: Candidate[] = [];
-  const clusters = new Map<number, Candidate[]>();
-  campus.buildings.map(toWorld).filter(usable).forEach((candidate) => {
-    const group = clusters.get(candidate.building.cluster);
-    if (group) group.push(candidate);
-    else clusters.set(candidate.building.cluster, [candidate]);
+  const shrunk = (candidate: Candidate, factor: number): Candidate => {
+    if (factor === 1) return candidate;
+    const [cx, cy] = [
+      candidate.world.reduce((sum, [x]) => sum + x, 0) / candidate.world.length,
+      candidate.world.reduce((sum, [, y]) => sum + y, 0) / candidate.world.length,
+    ];
+    return { ...candidate, world: candidate.world.map(([x, y]): Point => [cx + (x - cx) * factor, cy + (y - cy) * factor]), depth: candidate.depth * factor };
+  };
+
+  const moved = (candidate: Candidate, dx: number, dy: number): Candidate => ({
+    ...candidate,
+    world: candidate.world.map(([x, y]): Point => [x + dx, y + dy]),
   });
 
-  let loose = 0;
-  const innerness = (group: Candidate[]) => Math.min(...group.flatMap(({ building }) => building.points.map(([x]) => Math.abs(x))));
-  [...clusters]
-    .sort(([, a], [, b]) => innerness(a) - innerness(b))
-    .forEach(([cluster, group]) => {
-      if (placeGroup(group, cluster)) return;
-      [...group].sort((a, b) => areaOf(b.world) - areaOf(a.world)).forEach((candidate) => placeGroup([candidate], (loose -= 1)));
+  const placed: Candidate[] = [];
+
+  const place = (candidate: Candidate) =>
+    NUDGES.some(([outward, dy]) => {
+      const lifted = moved(candidate, 0, dy);
+      const push = pushNeeded(lifted);
+      if (push > NUDGE.maxPush) return false;
+      const settled = moved(lifted, candidate.building.side * (push + outward), 0);
+      if (!usable(settled) || !footprints.fits(settled.world, settled.depth)) return false;
+      footprints.claim(settled.world, settled.depth);
+      placed.push(settled);
+      return true;
     });
+
+  campus.buildings
+    .map(toWorld)
+    .filter(usable)
+    .sort((a, b) => areaOf(b.world) - areaOf(a.world))
+    .forEach((candidate) => SHRINK_STEPS.some((factor) => place(shrunk(candidate, factor))));
 
   const buildings = placed.map(({ building, world, depth }): PlacedBuilding => {
     const box = boxOf(world, depth);
@@ -246,5 +296,5 @@ const layoutAt = ({ campus, origin, course, width, height, reserved, land, roads
     };
   });
 
-  return { buildings, label: named?.label };
+  return { buildings, label: placeLabel({ campus, buildings, course, width, reserved, land, roadside }) };
 };
