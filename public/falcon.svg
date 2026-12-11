@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -70 200 160" role="img" aria-labelledby="title">
+  <title id="title">RindgeHacks falcon</title>
+  <!-- Standalone export of src/components/Falcon/Falcon.tsx. -->
+  <g fill="#000">
+    <g data-wing=""><g transform="translate(-12 -18) rotate(35) scale(.9) translate(-94 -12)">
+      <path d="M94 12H44L28 46Q43 33 59 30Q48 49 51 65C54 95 75 126 102 143Q94 138 94 128Z" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+      <g fill="none" stroke="#fff">
+        <path d="M94 12H44L28 46Q43 33 59 30Q48 49 51 65C54 95 75 126 102 143Q94 138 94 128Z" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M51 65L63 49M56.1 87L67 58M66.2 107L72 67M78.1 122L78 75M90.6 133L85 81" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    </g></g>
+    <g transform="scale(-1 1)"><g data-wing=""><g transform="translate(-12 -18) rotate(35) scale(.9) translate(-94 -12)">
+      <path d="M94 12H44L28 46Q43 33 59 30Q48 49 51 65C54 95 75 126 102 143Q94 138 94 128Z" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+      <g fill="none" stroke="#fff">
+        <path d="M94 12H44L28 46Q43 33 59 30Q48 49 51 65C54 95 75 126 102 143Q94 138 94 128Z" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M51 65L63 49M56.1 87L67 58M66.2 107L72 67M78.1 122L78 75M90.6 133L85 81" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    </g></g></g>
+    <path d="M-16-25C-16-44-10-55 3-55C14-55 25-49 30-42L29-32Q25-37 19-38L12-38C14-26 20-15 20-4C18 20 9 42 0 65C-9 42-18 20-20-4Z"/>
+    <g fill="#fff">
+      <path d="M-2-48L18-46L9-42L2-43Z"/>
+      <path d="M12-35Q5-24-9-29C-6-14 2-5 12 0Q18-14 12-35Z"/>
+    </g>
+  </g>
+</svg>
